@@ -39,8 +39,9 @@ COLOR_SUFFIXES = {".ts", ".svelte"}
 
 # Three.js material and light colors are GPU parameters, not CSS design tokens.
 COLOR_ALLOWLIST = {
-    "frontend-alt/src/pages/seatmap/scene-model.ts",
-    "frontend-alt/src/pages/seatmap/components/VenueScene.svelte",
+    "frontend-alt/src/pages/events/seatmap/scene-model.ts",
+    "frontend-alt/src/pages/events/seatmap/VenueScene.svelte",
+    "frontend-alt/src/pages/events/seatmap/SeatViewWorld.svelte",
 }
 
 PYTHON_RULES: tuple[tuple[str, Pattern[str]], ...] = (

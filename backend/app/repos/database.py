@@ -115,6 +115,24 @@ def read_optional_integer(row: sqlite3.Row, column: str) -> int | None:
     return value
 
 
+def ensure_column(
+    connection: DatabaseConnection,
+    table: str,
+    column: str,
+    definition: str,
+) -> None:
+    """Add a column only when it is missing, so startup migrations stay idempotent.
+
+    ``CREATE TABLE IF NOT EXISTS`` never adds columns to a database that was
+    created by an older schema, and SQLite has no ``ADD COLUMN IF NOT EXISTS``.
+    This helper covers that gap for both fresh and existing databases.
+    """
+    rows = fetch_all_rows(connection, f"PRAGMA table_info({table})")
+    existing_columns = {read_text(row, "name") for row in rows}
+    if column not in existing_columns:
+        connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+
+
 @contextmanager
 def immediate_transaction(
     connection: DatabaseConnection,
@@ -134,5 +152,10 @@ def run_migrations() -> None:
     try:
         for migration_path in sorted(_MIGRATIONS_DIRECTORY.glob("*.sql")):
             connection.executescript(migration_path.read_text(encoding="utf-8"))
+        # P2 columns are added here instead of in the CREATE TABLE bodies so
+        # databases created by an older schema get upgraded on the next startup.
+        ensure_column(connection, "users", "avatar_url", "TEXT NOT NULL DEFAULT ''")
+        ensure_column(connection, "events", "cover_url", "TEXT NOT NULL DEFAULT ''")
+        ensure_column(connection, "events", "logo_url", "TEXT NOT NULL DEFAULT ''")
     finally:
         connection.close()

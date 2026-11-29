@@ -85,6 +85,8 @@ class SeedEvent(BaseModel):
     start_time: str
     end_time: str
     status: ActivityStatus
+    cover_url: str = ""
+    logo_url: str = ""
 
 
 def _read_lines(path: Path) -> list[str]:
@@ -171,6 +173,8 @@ def _seed_events(organizer_id: int, venue_id: int) -> tuple[int, int, int]:
                 venue_id=venue_id,
                 status=item.status,
                 created_at=created_at,
+                cover_url=item.cover_url,
+                logo_url=item.logo_url,
             )
             effective_status = item.status
             created += 1
@@ -215,7 +219,14 @@ def seed_all(reset: bool = False) -> None:
 
     print(f"Users      : {users_created} created, {users_total} total")
     print(f"Seats      : {seats_created} created, {seats_total} total")
-    print(f"Events     : {events_created} created, {count_events(None, None)} total")
+    events_total = count_events(
+        keyword=None,
+        statuses=[],
+        ended=None,
+        organizer_id=None,
+        now_iso=datetime.now(timezone.utc).isoformat(),
+    )
+    print(f"Events     : {events_created} created, {events_total} total")
     print(f"Event seats: {event_seats_created} created, {event_seats_total} total")
     print("Demo users : user01@seatverse.local ... user10@seatverse.local")
     print("Demo password: User12345!")
