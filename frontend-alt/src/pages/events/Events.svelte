@@ -28,7 +28,7 @@
   // `ended` query params (see backend-api-proposals.md §1). "ended" is a
   // display-only state the API exposes through `ended=true`.
   let statusFilter = $state("all");
-  const now = $state(Date.now());
+  let now = $state(Date.now());
 
   const statusFilters = [
     { value: "all", label: "全部" },
@@ -41,7 +41,7 @@
   function filterQuery(filter: string): string {
     switch (filter) {
       case "published":
-        return "&status=published";
+        return "&status=published&ended=false";
       case "closed":
         return "&status=closed";
       case "ended":
@@ -54,6 +54,7 @@
   }
 
   async function loadEvents() {
+    now = Date.now();
     const version = ++requestVersion;
     try {
       const page = await request<Page<EventSummary>>(
