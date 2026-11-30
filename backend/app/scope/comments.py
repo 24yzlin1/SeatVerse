@@ -9,7 +9,7 @@ from app.scope.authentication import require_identity
 from app.scope.common import ok
 from app.types.authentication import Identity
 from app.types.common import ResponsePayload
-from app.types.comments import CreateCommentRequest, CommentPublic
+from app.types.comments import CreateCommentRequest
 
 router = APIRouter(prefix="/events", tags=["comments"])
 

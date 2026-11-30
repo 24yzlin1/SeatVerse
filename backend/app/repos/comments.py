@@ -1,5 +1,4 @@
 import sqlite3
-from collections.abc import Sequence
 from app.repos.database import (
     fetch_all_rows,
     fetch_one_row,
