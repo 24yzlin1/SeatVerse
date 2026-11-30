@@ -132,6 +132,9 @@ export const NETWORK_ERROR_MESSAGE =
 export const MALFORMED_RESPONSE_MESSAGE =
   "服务响应格式异常，请联系后端确认接口是否已实现";
 
+// Fallback when an upload rejects without an ApiError (e.g. a client bug).
+export const IMAGE_UPLOAD_FAILED_MESSAGE = "图片上传失败，请重试";
+
 // Final message when every fallback missed.
 export const FALLBACK_MESSAGE = "操作失败，请稍后重试";
 

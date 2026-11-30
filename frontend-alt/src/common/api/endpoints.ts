@@ -17,6 +17,7 @@ export const endpoints = {
   authenticationLogin: () => "/authentication/login",
   authenticationRegister: () => "/authentication/register",
   authenticationMe: () => "/authentication/me",
+  uploads: () => "/uploads",
   event: (id: string | number) => `/events/${encodePathSegment(id)}`,
   eventSeats: (id: string | number) => `/events/${encodePathSegment(id)}/seats`,
   eventSeatStatistics: (id: string | number) =>
