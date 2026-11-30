@@ -15,7 +15,8 @@ from app.scope.tickets import router as tickets_router
 from app.scope.venues import router as venues_router
 from app.repos.database import run_migrations
 from app.scope.ratings import router as ratings_router
-
+from app.scope.comments import router as comments_router
+from app.scope.ai import router as ai_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
@@ -53,6 +54,8 @@ api_router.include_router(venues_router, tags=["venues"])
 api_router.include_router(tickets_router, tags=["tickets"])
 app.include_router(api_router)
 api_router.include_router(ratings_router, tags=["ratings"])
+api_router.include_router(comments_router, tags=["comments"])
+api_router.include_router(ai_router, tags=["ai"])
 
 def main() -> None:
     print("Hello from seat-verse!")
