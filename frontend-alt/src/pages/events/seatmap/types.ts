@@ -8,7 +8,6 @@ import type {
   SelectedSeatIds,
   StaticSeat,
 } from "@/common/api";
-import type { SeatVisualState } from "@/common/utils/seatSelection";
 
 // Used by scene components; scenes only notify the page and never submit
 // bookings themselves.
