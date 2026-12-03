@@ -2,8 +2,16 @@ from app.core.common import AppError
 from app.repos.events import find_event_by_id
 from app.types.ai import ChatMessage, ChatResponse
 from app.types.authentication import Identity
-#  E 还没写好，先注释掉
-#from app.core.ai import chat_completion 
+
+
+def chat_completion(messages: list[dict[str, str]]) -> str:
+    """Temporary stand-in until E-04 lands app/core/ai.py.
+
+    Keeps the route's 503 degradation contract without referencing an
+    undefined symbol. Replace the body with the real client and delete this
+    comment in the same change.
+    """
+    raise AppError(503, "AI assistant is temporarily unavailable")
 
 
 def build_event_context(event_id: int | None) -> str:
@@ -43,16 +51,19 @@ def chat(identity: Identity, event_id: int | None, messages: list[ChatMessage]) 
     )
 
     # 4. 构造发给大模型的消息列表
-    llm_messages = [{"role": "system", "content": system_prompt}]
+    llm_messages: list[dict[str, str]] = [
+        {"role": "system", "content": system_prompt}
+    ]
     for msg in messages:
-        llm_messages.append({"role": msg.role, "content": msg.content})
+        llm_messages.append({"role": str(msg.role), "content": msg.content})
 
     # 5. 调用 E 写好的底层接口
     try:
-        # 如果 E 的 chat_completion 签名不一样，需要根据实际调整
-        reply_text = chat_completion(llm_messages) 
+        reply_text = chat_completion(llm_messages)
+    except AppError:
+        raise
     except Exception:
-        raise AppError(503, "AI assistant is temporarily unavailable")
+        raise AppError(503, "AI assistant is temporarily unavailable") from None
 
     # 6. 返回给前端
     return ChatResponse(

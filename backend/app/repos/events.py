@@ -79,11 +79,14 @@ def _build_filters(
         conditions.append("e.status IN (" + ",".join("?" for _ in statuses) + ")")
         parameters.extend(statuses)
     if ended is not None:
+        # Compare absolute instants: stored timestamps may carry different
+        # offsets (+08:00 seed data vs +00:00 now), so comparing the raw ISO
+        # strings orders them lexicographically and misfiles recent events.
         if ended:
-            conditions.append("e.end_time <= ?")
+            conditions.append("julianday(e.end_time) <= julianday(?)")
             conditions.append("e.status IN ('published','closed')")
         else:
-            conditions.append("e.end_time > ?")
+            conditions.append("julianday(e.end_time) > julianday(?)")
         parameters.append(now_iso)
     if organizer_id is not None:
         conditions.append("e.organizer_id = ?")

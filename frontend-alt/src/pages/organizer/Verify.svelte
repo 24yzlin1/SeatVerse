@@ -34,7 +34,9 @@
   let historyPage = $state(0);
   let historyTotal = $state(0);
   let historyLoading = $state(false);
-  let historyError = $state("");
+  // Report each failure episode once instead of rendering an inline error
+  // block (DESIGN.md §1.2); reset on the next successful load.
+  let historyErrorReported = false;
 
   let cameraState = $state<CameraState>("idle");
   let videoElement = $state<HTMLVideoElement | null>(null);
@@ -64,7 +66,6 @@
     }
     const targetPage = reset ? 1 : historyPage + 1;
     historyLoading = true;
-    historyError = "";
     try {
       const page = await request<Page<Ticket>>(
         `${endpoints.ticketVerifyHistory()}?page=${targetPage}&pageSize=20`,
@@ -78,11 +79,16 @@
               [...historyItems, ...page.items].map((x) => [x.id, x]),
             ).values(),
           ];
+      historyErrorReported = false;
     } catch (requestError: unknown) {
-      historyError =
-        requestError instanceof ApiError
-          ? requestError.message
-          : "获取核验记录失败";
+      if (!historyErrorReported) {
+        historyErrorReported = true;
+        toast.error(
+          requestError instanceof ApiError
+            ? requestError.message
+            : "获取核验记录失败",
+        );
+      }
     } finally {
       historyLoading = false;
     }

@@ -50,11 +50,11 @@
     endTime: "",
   });
 
-  const now = $state(Date.now());
+  let now = $state(Date.now());
 
-  // Status filter tabs; filtering happens server-side via the `status`
-  // query param (backend-api-proposals.md §1). "all" shows every event
-  // owned by the current organizer (`organizerId`).
+  // Status filter tabs; filtering happens server-side via the `status` /
+  // `ended` query params (backend-api-proposals.md §1). "all" shows every
+  // event owned by the current organizer (`organizerId`).
   let statusFilter = $state("all");
 
   const statusFilters = [
@@ -62,11 +62,21 @@
     { value: "draft", label: "未发布" },
     { value: "published", label: "预约中" },
     { value: "closed", label: "已停约" },
+    { value: "ended", label: "已结束" },
     { value: "cancelled", label: "已取消" },
   ] as const;
 
   function filterQuery(filter: string): string {
-    return filter === "all" ? "" : `&status=${filter}`;
+    if (filter === "all") {
+      return "";
+    }
+    if (filter === "ended") {
+      return "&ended=true";
+    }
+    if (filter === "published") {
+      return "&status=published&ended=false";
+    }
+    return `&status=${filter}`;
   }
 
   function describeError(operationError: unknown, fallback: string): string {
@@ -76,6 +86,7 @@
   }
 
   async function loadEvents() {
+    now = Date.now();
     const version = ++requestVersion;
     const organizerId = authentication.user?.id;
     if (organizerId === undefined) {

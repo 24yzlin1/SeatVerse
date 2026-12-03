@@ -226,6 +226,14 @@ export interface SeatMapData {
 // Local selection only; it is not server state and never means a seat hold.
 export type SelectedSeatIds = ReadonlySet<SeatId>;
 
+// ===== Uploads =====
+
+// Result of POST /api/uploads; `url` is site-relative and served from
+// /api/uploads, so callers must not prefix a host.
+export interface UploadResult {
+  url: string;
+}
+
 // ===== Errors =====
 
 // Unified exception thrown by the request layer.

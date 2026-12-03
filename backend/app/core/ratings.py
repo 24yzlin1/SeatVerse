@@ -11,6 +11,15 @@ from app.types.authentication import Identity
 from app.types.ratings import EventRatingSummary
 
 
+def _parse_timestamp(value: str) -> datetime:
+    """Parse ISO 8601; treat naive values as UTC so they can be compared with
+    `datetime.now(timezone.utc)` (same convention as core/tickets.py)."""
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
 def get_rating_summary(event_id: int, identity: Identity | None = None) -> EventRatingSummary:
     row = find_event_by_id(event_id)
     if row is None:
@@ -32,13 +41,13 @@ def rate_event(identity: Identity, event_id: int, score: int) -> EventRatingSumm
     if row is None:
         raise AppError(404, "Event not found")
         
-    now_iso = datetime.now(timezone.utc).isoformat()
-    if row.event.end_time > now_iso:
+    now = datetime.now(timezone.utc)
+    if _parse_timestamp(row.event.end_time) > now:
         raise AppError(400, "Can only rate events that have ended")
 
     if not has_user_booked_event(event_id, identity.user_id):
         raise AppError(403, "You must have booked this event to rate it")
 
-    upsert_rating(event_id, identity.user_id, score, now_iso)
+    upsert_rating(event_id, identity.user_id, score, now.isoformat())
     
     return get_rating_summary(event_id, identity)

@@ -54,12 +54,19 @@ const DEFAULT_TIMEOUT_MS = 10_000;
 
 const BASE_URL = normalizeBase(import.meta.env.VITE_API_BASE ?? "/api");
 
-export type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 export interface RequestOptions {
   method?: HttpMethod;
   /** Serialized only when provided; ignored for GET. */
   body?: unknown;
+  /** Caller-owned cancellation signal, chained with the timeout signal. */
+  signal?: AbortSignal;
+  /** Defaults to 10 seconds. */
+  timeoutMs?: number;
+}
+
+export interface UploadOptions {
   /** Caller-owned cancellation signal, chained with the timeout signal. */
   signal?: AbortSignal;
   /** Defaults to 10 seconds. */
@@ -200,6 +207,63 @@ export async function request<T>(
     }
     // fetch rejection, AbortError (timeout / cancellation) and stream read
     // failures are all treated as transport-layer failures.
+    throw new ApiError(0, NETWORK_ERROR_MESSAGE);
+  } finally {
+    clearTimeout(timer);
+    if (options.signal !== undefined) {
+      options.signal.removeEventListener("abort", onAbort);
+    }
+  }
+}
+
+// Upload one file as multipart/form-data and return the unwrapped payload.
+//
+// Token injection stays in this file (auth.md §14.3). `Content-Type` is left
+// to the browser so the multipart boundary is generated correctly.
+export async function upload<T>(
+  path: string,
+  file: File,
+  options: UploadOptions = {},
+): Promise<T> {
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const target = normalizePath(path);
+  const requestToken = authentication.token;
+  const form = new FormData();
+  form.append("file", file);
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    controller.abort();
+  }, timeoutMs);
+
+  const onAbort = (): void => {
+    controller.abort();
+  };
+
+  if (options.signal !== undefined) {
+    if (options.signal.aborted) {
+      controller.abort();
+    } else {
+      options.signal.addEventListener("abort", onAbort);
+    }
+  }
+
+  try {
+    const response = await fetch(`${BASE_URL}${target}`, {
+      method: "POST",
+      headers: buildHeaders(target, "POST", undefined, requestToken),
+      body: form,
+      signal: controller.signal,
+    });
+
+    // Deliberately does not read response.ok / status: non-2xx HTTP responses
+    // must still be parsed as an envelope.
+    const text = await response.text();
+    return unwrap<T>(target, text, requestToken);
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw error;
+    }
     throw new ApiError(0, NETWORK_ERROR_MESSAGE);
   } finally {
     clearTimeout(timer);

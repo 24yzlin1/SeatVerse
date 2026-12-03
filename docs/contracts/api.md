@@ -146,7 +146,7 @@ curl -s http://localhost:5173/api/   # 同上，证明代理原样转发生效
 | 1 | POST | `/api/authentication/register` | `/authentication/register` | 公开 | D | 注册即登录，响应见 `auth.md` §14 |
 | 2 | POST | `/api/authentication/login` | `/authentication/login` | 公开 | D | 响应见 `auth.md` §14 |
 | 3 | GET | `/api/authentication/me` | `/authentication/me` | 登录 | D | `payload` 为 user 对象本身 |
-| 4 | GET | `/api/events` | `/events` | 公开 | D | 支持关键词 / 状态筛选与分页 |
+| 4 | GET | `/api/events` | `/events` | 公开 | D | 支持关键词 / 状态 / `ended` 筛选与分页；`ended=false` 仅未结束、`ended=true` 仅已结束 |
 | 5 | GET | `/api/events/{id}` | `/events/{id}` | 公开 | D | — |
 | 6 | POST | `/api/events` | `/events` | 主办方 | D | 创建后默认草稿 |
 | 7 | PATCH | `/api/events/{id}/status` | `/events/{id}/status` | 归属主办方 | D | 发布 / 关闭预约 / 取消 |

@@ -7,8 +7,9 @@ export {
   AUTHORIZATION_HEADER,
   AUTHORIZATION_SCHEME,
   request,
+  upload,
 } from "./restClient";
-export type { HttpMethod, RequestOptions } from "./restClient";
+export type { HttpMethod, RequestOptions, UploadOptions } from "./restClient";
 export {
   RESPONSE_CODE_BAD_REQUEST,
   RESPONSE_CODE_CONFLICT,
@@ -20,6 +21,7 @@ export {
 export { endpoints } from "./endpoints";
 export {
   FALLBACK_MESSAGE,
+  IMAGE_UPLOAD_FAILED_MESSAGE,
   MALFORMED_RESPONSE_MESSAGE,
   NETWORK_ERROR_MESSAGE,
   RESPONSE_CODE_MESSAGES,
@@ -63,6 +65,7 @@ export type {
   StaticSeat,
   Ticket,
   TicketStatus,
+  UploadResult,
   User,
   VenueBrief,
   VenueDetail,
