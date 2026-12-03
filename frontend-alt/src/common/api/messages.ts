@@ -17,6 +17,7 @@ import {
   RESPONSE_CODE_CONFLICT,
   RESPONSE_CODE_FORBIDDEN,
   RESPONSE_CODE_NOT_FOUND,
+  RESPONSE_CODE_SERVICE_UNAVAILABLE,
   RESPONSE_CODE_UNAUTHORIZED,
 } from "./errorCodes";
 
@@ -30,6 +31,7 @@ export const RESPONSE_CODE_MESSAGES: Readonly<Record<number, string>> = {
   [RESPONSE_CODE_FORBIDDEN]: "没有权限执行该操作",
   [RESPONSE_CODE_NOT_FOUND]: "请求的资源不存在",
   [RESPONSE_CODE_CONFLICT]: "操作与当前状态冲突，请刷新后重试",
+  [RESPONSE_CODE_SERVICE_UNAVAILABLE]: "AI 助手暂未开启",
 };
 
 // Translation table: backend English message (exact match) → Chinese display
@@ -120,6 +122,10 @@ const BACKEND_MESSAGE_TRANSLATIONS: Readonly<Record<string, string>> = {
 
   // Roster & search.
   "Only organizers can perform this action": "只有主办方可以执行该操作",
+
+  // AI assistant.
+  "AI assistant is temporarily unavailable": "AI 助手暂未开启",
+  "The last message must be from the user": "最后一条消息必须由你发出",
 };
 
 // Transport layer failure (network down, backend not running, timeout,
@@ -137,6 +143,9 @@ export const IMAGE_UPLOAD_FAILED_MESSAGE = "图片上传失败，请重试";
 
 // Fallback when persisting the uploaded avatar rejects without an ApiError.
 export const AVATAR_UPDATE_FAILED_MESSAGE = "头像更新失败，请重试";
+
+// Fallback when the assistant request rejects without an ApiError.
+export const CHAT_REQUEST_FAILED_MESSAGE = "AI 助手暂时无法回答，请稍后再试";
 
 // Final message when every fallback missed.
 export const FALLBACK_MESSAGE = "操作失败，请稍后重试";

@@ -15,12 +15,14 @@ export {
   RESPONSE_CODE_CONFLICT,
   RESPONSE_CODE_FORBIDDEN,
   RESPONSE_CODE_NOT_FOUND,
+  RESPONSE_CODE_SERVICE_UNAVAILABLE,
   RESPONSE_CODE_SUCCESS,
   RESPONSE_CODE_UNAUTHORIZED,
 } from "./errorCodes";
 export { endpoints } from "./endpoints";
 export {
   AVATAR_UPDATE_FAILED_MESSAGE,
+  CHAT_REQUEST_FAILED_MESSAGE,
   FALLBACK_MESSAGE,
   IMAGE_UPLOAD_FAILED_MESSAGE,
   MALFORMED_RESPONSE_MESSAGE,
@@ -45,6 +47,10 @@ export type { SeatMapApi, SeatMapState } from "./seatMapSession";
 export type {
   Booking,
   BookingStatus,
+  ChatMessage,
+  ChatRequest,
+  ChatResponse,
+  ChatRole,
   EventId,
   EventRecord,
   EventSeatStatus,

@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { push } from "svelte-spa-router";
   import {
     RiBox3Line,
     RiCheckLine,
     RiCloseCircleLine,
     RiEraserLine,
     RiLoader4Line,
+    RiRobot2Line,
   } from "remixicon-svelte";
 
   import * as Item from "$lib/components/ui/item";
@@ -136,6 +138,15 @@ removes it from the selection. -->
   aria-label="预约确认"
 >
   <div class="flex items-center gap-2 shrink-0">
+    <Button
+      variant="secondary"
+      size="icon"
+      aria-label="AI 助手"
+      title="AI 助手"
+      onclick={() => push(`/events/${data.event.id}/assistant`)}
+    >
+      <RiRobot2Line />
+    </Button>
     <Button
       variant={immersive ? "default" : "secondary"}
       size="icon"

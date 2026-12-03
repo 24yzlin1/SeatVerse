@@ -10,6 +10,7 @@
     RiLoader4Line,
     RiMapPinLine,
     RiReceiptLine,
+    RiRobot2Line,
     RiUserLine,
   } from "remixicon-svelte";
 
@@ -308,6 +309,15 @@
         </Tabs.List>
       </Tabs.Root>
     </div>
+    <Button
+      variant="secondary"
+      size="icon"
+      aria-label="AI 助手"
+      title="AI 助手"
+      onclick={() => push(`/events/${eventId}/assistant`)}
+    >
+      <RiRobot2Line />
+    </Button>
   </div>
 
   {#if selectedOption === "0"}
