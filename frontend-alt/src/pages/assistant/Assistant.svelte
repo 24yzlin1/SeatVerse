@@ -2,7 +2,11 @@
   import { onMount, tick } from "svelte";
   import { push } from "svelte-spa-router";
   import { toast } from "svelte-sonner";
-  import { RiRobot2Line, RiSendPlaneLine } from "remixicon-svelte";
+  import {
+    RiArrowLeftLine,
+    RiRobot2Line,
+    RiSendPlaneLine,
+  } from "remixicon-svelte";
 
   import * as Avatar from "$lib/components/ui/avatar";
   import * as Bubble from "$lib/components/ui/bubble";
@@ -19,9 +23,9 @@
     request,
   } from "@/common/api";
   import type {
-    ChatMessage,
-    ChatRequest,
-    ChatResponse,
+    AIChatMessage,
+    AIChatRequest,
+    AIChatResponse,
     EventRecord,
   } from "@/common/api";
   import { authentication } from "@/common/stores/authentication.svelte";
@@ -29,16 +33,29 @@
 
   // Follow-up prompts offered before the first reply arrives.
   const INITIAL_QUESTIONS: readonly string[] = [
-    "活动几点开始？",
-    "场馆在哪里？",
+    "几点开始？",
+    "在哪个馆？",
     "怎么退票？",
-    "现在还有座位吗？",
+    "推荐什么座位？",
   ];
+
+  // The backend currently accepts at most 10 messages per request (p2-api
+  // allows 20); keep the window aligned with the server until D-05 catches up.
+  const MAX_REQUEST_MESSAGES = 10;
+
+  interface MessageGroup {
+    role: AIChatMessage["role"];
+    entries: AIChatMessage[];
+  }
 
   const { params }: { params: Record<string, string> } = $props();
 
   const eventId = $derived(
     /^[1-9]\d*$/.test(params.id ?? "") ? Number(params.id) : Number.NaN,
+  );
+
+  const backTarget = $derived(
+    Number.isSafeInteger(eventId) ? `/events/${eventId}` : "/events",
   );
 
   let eventTitle = $state("");
@@ -47,7 +64,7 @@
 
   // Conversation history lives only in this component; leaving the route
   // discards it and nothing is written to storage.
-  let history = $state<ChatMessage[]>([]);
+  let history = $state<AIChatMessage[]>([]);
   let draft = $state("");
   let pending = $state(false);
   let quickQuestions = $state<string[]>([...INITIAL_QUESTIONS]);
@@ -57,8 +74,30 @@
     authentication.user?.name.charAt(0).toUpperCase() ?? "",
   );
 
+  // Consecutive messages from the same sender share one Message.Group.
+  const messageGroups = $derived.by<MessageGroup[]>(() => {
+    const groups: MessageGroup[] = [];
+    for (const entry of history) {
+      const last = groups[groups.length - 1];
+      if (last !== undefined && last.role === entry.role) {
+        last.entries.push(entry);
+      } else {
+        groups.push({ role: entry.role, entries: [entry] });
+      }
+    }
+    return groups;
+  });
+
   function describeError(error: unknown, fallback: string): string {
     return error instanceof ApiError ? error.message : fallback;
+  }
+
+  function buildRequestMessages(): AIChatMessage[] {
+    const recent = history.slice(-MAX_REQUEST_MESSAGES);
+    while (recent.length > 0 && recent[0]?.role === "assistant") {
+      recent.shift();
+    }
+    return recent;
   }
 
   async function scrollToLatest(): Promise<void> {
@@ -68,9 +107,17 @@
     }
   }
 
+  function onKeydown(event: KeyboardEvent): void {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing) {
+      return;
+    }
+    event.preventDefault();
+    void send(draft);
+  }
+
   async function send(content: string): Promise<void> {
     const text = content.trim();
-    if (text.length === 0 || pending) {
+    if (text.length === 0 || text.length > 500 || pending) {
       return;
     }
 
@@ -80,11 +127,11 @@
     void scrollToLatest();
 
     try {
-      const body: ChatRequest = {
+      const body: AIChatRequest = {
         eventId,
-        messages: history.slice(-10),
+        messages: buildRequestMessages(),
       };
-      const reply = await request<ChatResponse>(endpoints.chat(), {
+      const reply = await request<AIChatResponse>(endpoints.aiChat(), {
         method: "POST",
         body,
       });
@@ -133,13 +180,24 @@
   />
 {:else}
   <div class={["flex", "flex-col", "h-[calc(100dvh-7.75rem)]"]}>
-    <header class={["shrink-0", "px-6", "py-4", "flex", "flex-col", "gap-1"]}>
-      <h1 class={["text-lg", "font-semibold"]}>AI 助手</h1>
-      {#if eventTitle.length > 0}
-        <p class={["text-sm", "text-muted-foreground", "line-clamp-1"]}>
-          {eventTitle} · {formatDateTime(eventStartTime)}
-        </p>
-      {/if}
+    <header class={["shrink-0", "px-6", "py-4", "flex", "items-center", "gap-3"]}>
+      <Button
+        variant="secondary"
+        size="icon"
+        aria-label="返回"
+        title="返回"
+        onclick={() => push(backTarget)}
+      >
+        <RiArrowLeftLine />
+      </Button>
+      <div class={["flex", "min-w-0", "flex-col", "gap-1"]}>
+        <h1 class={["text-lg", "font-semibold"]}>AI 助手</h1>
+        {#if eventTitle.length > 0}
+          <p class={["text-sm", "text-muted-foreground", "line-clamp-1"]}>
+            {eventTitle} · {formatDateTime(eventStartTime)}
+          </p>
+        {/if}
+      </div>
     </header>
 
     <div
@@ -154,25 +212,31 @@
         "gap-4",
       ]}
     >
-      {#each history as entry, index (index)}
-        <Message.Root align={entry.role === "user" ? "end" : "start"}>
-          <Message.Avatar>
-            <Avatar.Root size="sm">
-              {#if entry.role === "user"}
-                <Avatar.Fallback>{userInitial}</Avatar.Fallback>
-              {:else}
-                <Avatar.Fallback>
-                  <RiRobot2Line class={["size-4"]} />
-                </Avatar.Fallback>
-              {/if}
-            </Avatar.Root>
-          </Message.Avatar>
-          <Message.Content>
-            <Bubble.Root variant={entry.role === "user" ? "default" : "muted"}>
-              <Bubble.Content>{entry.content}</Bubble.Content>
-            </Bubble.Root>
-          </Message.Content>
-        </Message.Root>
+      {#each messageGroups as group, groupIndex (groupIndex)}
+        <Message.Group>
+          {#each group.entries as entry, entryIndex (entryIndex)}
+            <Message.Root align={group.role === "user" ? "end" : "start"}>
+              <Message.Avatar>
+                <Avatar.Root size="sm">
+                  {#if group.role === "user"}
+                    <Avatar.Fallback>{userInitial}</Avatar.Fallback>
+                  {:else}
+                    <Avatar.Fallback>
+                      <RiRobot2Line class={["size-4"]} />
+                    </Avatar.Fallback>
+                  {/if}
+                </Avatar.Root>
+              </Message.Avatar>
+              <Message.Content>
+                <Bubble.Root
+                  variant={group.role === "user" ? "default" : "muted"}
+                >
+                  <Bubble.Content>{entry.content}</Bubble.Content>
+                </Bubble.Root>
+              </Message.Content>
+            </Message.Root>
+          {/each}
+        </Message.Group>
       {/each}
 
       {#if pending}
@@ -226,6 +290,7 @@
           class={["min-h-9"]}
           aria-label="输入问题"
           disabled={pending}
+          onkeydown={onKeydown}
         />
         <Button
           size="icon"

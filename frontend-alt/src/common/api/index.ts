@@ -17,6 +17,7 @@ export {
   RESPONSE_CODE_NOT_FOUND,
   RESPONSE_CODE_SERVICE_UNAVAILABLE,
   RESPONSE_CODE_SUCCESS,
+  RESPONSE_CODE_TOO_MANY_REQUESTS,
   RESPONSE_CODE_UNAUTHORIZED,
 } from "./errorCodes";
 export { endpoints } from "./endpoints";
@@ -45,12 +46,12 @@ export {
 } from "./seatMapSession";
 export type { SeatMapApi, SeatMapState } from "./seatMapSession";
 export type {
+  AIChatMessage,
+  AIChatRequest,
+  AIChatResponse,
+  AIChatRole,
   Booking,
   BookingStatus,
-  ChatMessage,
-  ChatRequest,
-  ChatResponse,
-  ChatRole,
   EventId,
   EventRecord,
   EventSeatStatus,
