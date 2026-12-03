@@ -1,13 +1,18 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { toast } from "svelte-sonner";
   import {
     RiDeleteBinLine,
     RiImageAddLine,
     RiImageEditLine,
+    RiImageLine,
     RiLoader4Line,
   } from "remixicon-svelte";
 
+  import * as Avatar from "$lib/components/ui/avatar";
   import { Button } from "$lib/components/ui/button";
+  import { Input } from "$lib/components/ui/input";
+  import { Label } from "$lib/components/ui/label";
 
   import {
     ApiError,
@@ -20,17 +25,30 @@
   // Image field backed by POST /api/uploads. `value` is the site-relative URL
   // returned by the backend ("" when unset); clearing it only resets the form
   // value because the API has no delete endpoint.
+  //
+  // Props follow the P2 component contract: `value`, `onchange(url)`, `label`,
+  // `aspect` and `disabled`. `trigger` is an optional custom trigger used by
+  // callers that already render the image (e.g. the account avatar).
   let {
     id,
     label = "上传图片",
     value = $bindable(""),
     disabled = false,
+    aspect = "cover",
+    onchange,
+    trigger,
   }: {
     id?: string;
     label?: string;
     value?: string;
     disabled?: boolean;
+    aspect?: "cover" | "square";
+    onchange?: (url: string) => void | Promise<void>;
+    trigger?: Snippet<[() => void]>;
   } = $props();
+
+  const fallbackId = $props.id();
+  const inputId = $derived(id ?? fallbackId);
 
   let fileInput = $state<HTMLInputElement | null>(null);
   let uploading = $state(false);
@@ -49,6 +67,7 @@
     try {
       const result = await upload<UploadResult>(endpoints.uploads(), file);
       value = result.url;
+      await onchange?.(result.url);
     } catch (requestError: unknown) {
       toast.error(
         requestError instanceof ApiError
@@ -64,12 +83,18 @@
 </script>
 
 <div class={["flex", "flex-col", "gap-3"]}>
-  {#if value.length > 0}
-    <img
-      src={value}
-      alt=""
-      class={["h-32", "w-48", "rounded-lg", "border", "object-cover"]}
-    />
+  <Label class="sr-only" for={inputId}>{label}</Label>
+  {#if trigger !== undefined}
+    {@render trigger(openPicker)}
+  {:else if value.length > 0}
+    <div class={aspect === "cover" ? "h-32 w-48" : "size-32"}>
+      <Avatar.Root class={["size-full", "rounded-lg"]}>
+        <Avatar.Image src={value} alt="" />
+        <Avatar.Fallback class={["rounded-lg"]}>
+          <RiImageLine class={["size-4"]} />
+        </Avatar.Fallback>
+      </Avatar.Root>
+    </div>
     <div class={["flex", "items-center", "gap-2"]}>
       <Button
         {id}
@@ -119,13 +144,14 @@
       {label}
     </Button>
   {/if}
-  <input
-    bind:this={fileInput}
+  <Input
+    id={inputId}
+    bind:ref={fileInput}
     type="file"
     class="sr-only"
     accept="image/jpeg,image/png,image/webp"
     disabled={disabled || uploading}
-    tabindex="-1"
+    tabindex={-1}
     onchange={(event) => {
       void onFileChange(event);
     }}
