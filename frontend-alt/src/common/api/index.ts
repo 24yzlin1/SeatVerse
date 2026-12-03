@@ -20,6 +20,7 @@ export {
 } from "./errorCodes";
 export { endpoints } from "./endpoints";
 export {
+  AVATAR_UPDATE_FAILED_MESSAGE,
   FALLBACK_MESSAGE,
   IMAGE_UPLOAD_FAILED_MESSAGE,
   MALFORMED_RESPONSE_MESSAGE,

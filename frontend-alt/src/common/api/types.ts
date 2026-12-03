@@ -91,6 +91,8 @@ export interface User {
   name: string;
   email: string;
   role: Role;
+  // Site-relative URL returned by POST /api/uploads; "" when unset.
+  avatarUrl: string;
 }
 
 // Successful login and registration payload (auth.md §14.2).

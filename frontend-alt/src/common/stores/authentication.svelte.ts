@@ -145,7 +145,10 @@ function isUser(value: unknown): value is User {
     typeof candidate.id === "number" &&
     typeof candidate.name === "string" &&
     typeof candidate.email === "string" &&
-    (role === "user" || role === "organizer")
+    (role === "user" || role === "organizer") &&
+    // `avatarUrl` was added in P2; caches written before that stay valid.
+    (candidate.avatarUrl === undefined ||
+      typeof candidate.avatarUrl === "string")
   );
 }
 
@@ -167,7 +170,9 @@ function readUserCache(): User | null {
     removeRaw(AUTHENTICATION_USER_STORAGE_KEY);
     return null;
   }
-  return parsed;
+  // Normalize caches written before `avatarUrl` existed so callers always see
+  // a string (the backend default is "").
+  return { ...parsed, avatarUrl: parsed.avatarUrl ?? "" };
 }
 
 function cacheUser(user: User | null): void {
@@ -257,6 +262,13 @@ class AuthenticationStore {
 
   snapshot(): AuthenticationSnapshot {
     return { status: this.status, role: this.role };
+  }
+
+  // Replace the cached user after a profile update (e.g. avatar upload) so the
+  // header and drawer refresh without a full bootstrap.
+  applyUser(user: User): void {
+    this.user = user;
+    cacheUser(user);
   }
 
   // Write the session after a successful login: token first, then user (§6);

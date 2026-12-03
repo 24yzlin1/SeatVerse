@@ -73,6 +73,9 @@
       : []),
   ]);
 
+  // Avatar URL for the header button; "" keeps the initial fallback.
+  const avatarUrl = $derived(authentication.user?.avatarUrl ?? "");
+
   // Restore the session from the stored token on startup; without a token
   // this only settles the status to signed out.
   onMount(() => {
@@ -222,6 +225,9 @@
       >
         {#if authentication.isLoggedIn}
           <Avatar.Root class={["size-9"]}>
+            {#if avatarUrl}
+              <Avatar.Image src={avatarUrl} alt="" />
+            {/if}
             <Avatar.Fallback>
               {authentication.user?.name.charAt(0).toUpperCase()}
             </Avatar.Fallback>

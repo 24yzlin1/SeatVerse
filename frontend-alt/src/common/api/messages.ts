@@ -135,6 +135,9 @@ export const MALFORMED_RESPONSE_MESSAGE =
 // Fallback when an upload rejects without an ApiError (e.g. a client bug).
 export const IMAGE_UPLOAD_FAILED_MESSAGE = "图片上传失败，请重试";
 
+// Fallback when persisting the uploaded avatar rejects without an ApiError.
+export const AVATAR_UPDATE_FAILED_MESSAGE = "头像更新失败，请重试";
+
 // Final message when every fallback missed.
 export const FALLBACK_MESSAGE = "操作失败，请稍后重试";
 
