@@ -19,7 +19,7 @@ import {
  * the real one. */
 export interface SeatMapApi {
   loadSeatMap: (id: EventId, signal?: AbortSignal) => Promise<SeatMapData>;
-  submitBooking: (id: EventId, seats: readonly SeatId[]) => Promise<Booking>;
+  submitBooking: (id: EventId, seats: readonly SeatId[]) => Promise<Booking[]>;
 }
 
 export interface SeatMapState {
@@ -27,13 +27,22 @@ export interface SeatMapState {
   readonly data: SeatMapData | null;
   readonly selected: SelectedSeatIds;
   readonly loadingError: string;
-  readonly refreshError: string;
+  readonly refreshError: {
+    readonly message: string;
+    readonly notify: boolean;
+  } | null;
   readonly refreshing: boolean;
   readonly submitting: boolean;
-  readonly notice: string;
   readonly feedback: string;
-  readonly completed: Booking | null;
+  readonly completed: readonly Booking[] | null;
 }
+
+type SeatMapConfirmation =
+  | {
+      readonly completed: NonNullable<SeatMapState["completed"]>;
+      readonly refreshWarning?: string;
+    }
+  | { readonly notice: string };
 
 function initialState(): SeatMapState {
   return {
@@ -41,10 +50,9 @@ function initialState(): SeatMapState {
     data: null,
     selected: clearSelection(),
     loadingError: "",
-    refreshError: "",
+    refreshError: null,
     refreshing: false,
     submitting: false,
-    notice: "",
     feedback: "请选择座位",
     completed: null,
   };
@@ -153,7 +161,7 @@ export class SeatMapSession {
     this.controller?.abort();
     const controller = new AbortController();
     this.controller = controller;
-    this.update({ refreshing: true, refreshError: "", loadingError: "" });
+    this.update({ refreshing: true, refreshError: null, loadingError: "" });
     try {
       const data = await this.api.loadSeatMap(id, controller.signal);
       if (scope !== this.context || version !== this.requestVersion) {
@@ -183,7 +191,12 @@ export class SeatMapSession {
       this.update(
         initial
           ? { loadingError: message(error), pageState: "error" }
-          : { refreshError: message(error) },
+          : {
+              refreshError: {
+                message: message(error),
+                notify: !this.value.submitting,
+              },
+            },
       );
     } finally {
       if (scope === this.context && version === this.requestVersion) {
@@ -209,7 +222,6 @@ export class SeatMapSession {
     this.update({
       selected: toggleSeatSelection(selected, id, data.seats, data.seatStates),
       feedback: `${seat.label}${selected.has(id) ? "已取消选择" : "已选中"}`,
-      notice: "",
       completed: null,
     });
   }
@@ -221,11 +233,10 @@ export class SeatMapSession {
     this.update({
       selected: clearSelection(),
       feedback: "已清空选择",
-      notice: "",
     });
   }
 
-  async confirm(now = Date.now()): Promise<void> {
+  async confirm(now = Date.now()): Promise<SeatMapConfirmation | null> {
     const { data, selected, submitting } = this.value;
     if (
       !data ||
@@ -233,43 +244,52 @@ export class SeatMapSession {
       this.disabledReason(now) ||
       selected.size === 0
     ) {
-      return;
+      return null;
     }
     const id = data.event.id;
     const scope = this.context;
     const seatIds = Object.freeze([...selected].sort((a, b) => a - b));
-    this.update({ submitting: true, notice: "", completed: null });
+    this.update({ submitting: true, completed: null });
     try {
       const completed = await this.api.submitBooking(id, seatIds);
       if (scope !== this.context) {
-        return;
+        return null;
       }
       this.update({
         completed,
         selected: clearSelection(),
         feedback: "预约成功，座位已更新",
-        submitting: false,
       });
       await this.load(false, id, scope);
-    } catch (error) {
       if (scope !== this.context) {
-        return;
+        return null;
+      }
+      const refreshWarning = this.value.refreshError?.message;
+      return refreshWarning ? { completed, refreshWarning } : { completed };
+    } catch (error) {
+      if (
+        scope !== this.context ||
+        (error instanceof ApiError && error.code === 401)
+      ) {
+        return null;
       }
       const uncertain =
         error instanceof ApiError && (error.code <= 0 || error.code >= 500);
-      this.update({
-        notice: uncertain
-          ? "提交结果未能确认，请先查看我的预约，避免重复预约；座位状态将重新核对。"
-          : error instanceof ApiError && error.code === 409
-            ? `${message(error)}；请在状态更新后确认剩余选择或重新选座。`
-            : message(error),
-      });
+      const notice = uncertain
+        ? "提交结果未能确认，请先查看我的预约，避免重复预约。"
+        : error instanceof ApiError && error.code === 409
+          ? `${message(error)}；请在状态更新后确认剩余选择或重新选座。`
+          : message(error);
       // POST is never retried automatically; business rejections and transport
-      // failures both re-sync from the server, while 401 belongs to the shared
-      // client.
-      if (!(error instanceof ApiError && error.code === 401)) {
-        await this.load(false, id, scope);
+      // failures both re-sync from the server.
+      await this.load(false, id, scope);
+      if (scope !== this.context) {
+        return null;
       }
+      const refreshError = this.value.refreshError;
+      return {
+        notice: refreshError ? `${notice} ${refreshError.message}` : notice,
+      };
     } finally {
       if (scope === this.context) {
         this.update({ submitting: false });

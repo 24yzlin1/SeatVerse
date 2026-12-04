@@ -1,6 +1,9 @@
 """Pytest fixtures：每个用例一个独立临时数据库，绝不触碰演示库。"""
 
+import sqlite3
 from collections.abc import Iterator
+from contextlib import closing
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -17,6 +20,13 @@ def database_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         "SEATVERSE_JWT_SECRET", "pytest-seatverse-secret-0123456789abcdef"
     )
     seed_all(reset=True)
+    # Booking tests use event 2 as their future published activity.
+    start = datetime.now(timezone.utc) + timedelta(days=1)
+    with closing(sqlite3.connect(db_path)) as connection, connection:
+        connection.execute(
+            "UPDATE events SET start_time = ?, end_time = ? WHERE id = 2",
+            (start.isoformat(), (start + timedelta(hours=2)).isoformat()),
+        )
     return db_path
 
 

@@ -23,7 +23,9 @@ from tests.helpers import auth_headers, book, login
 def _booking_payload(body: dict[str, object]) -> tuple[int, str]:
     payload = body["payload"]
     assert isinstance(payload, dict)
-    return int(payload["id"]), str(payload["ticketCode"])
+    items = payload["items"]
+    assert len(items) == 1
+    return int(items[0]["id"]), str(items[0]["ticketCode"])
 
 
 def test_cancel_after_verify_returns_409(

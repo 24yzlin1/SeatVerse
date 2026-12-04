@@ -18,7 +18,9 @@ def test_foreign_key_and_active_unique_index(
     assert created["code"] == 200, created
     payload = created["payload"]
     assert isinstance(payload, dict)
-    first_booking_id = int(payload["id"])
+    items = payload["items"]
+    assert len(items) == 1
+    first_booking_id = int(items[0]["id"])
 
     connection = get_connection()
     try:

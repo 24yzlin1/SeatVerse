@@ -34,15 +34,30 @@
       toast.error(blockReason);
       return;
     }
-    await session.confirm(now);
-    if (session.state.completed?.event.id === eventId) {
-      toast.success("预约成功");
-      window.dispatchEvent(
-        new CustomEvent("seatverse:booking-created", { detail: { eventId } }),
-      );
+    const currentEventId = eventId;
+    const token = authentication.token;
+    const confirmation = await session.confirm(now);
+    if (
+      !confirmation ||
+      eventId !== currentEventId ||
+      authentication.token !== token
+    ) {
+      return;
     }
-    if (session.state.notice) {
-      toast.error(session.state.notice);
+    if ("completed" in confirmation) {
+      const success = `预约成功，共 ${confirmation.completed.length} 张票`;
+      toast.success(
+        confirmation.refreshWarning
+          ? `${success}。座位状态暂未更新，请稍后查看。`
+          : success,
+      );
+      window.dispatchEvent(
+        new CustomEvent("seatverse:booking-created", {
+          detail: { eventId: currentEventId },
+        }),
+      );
+    } else {
+      toast.error(confirmation.notice);
     }
   }
 
@@ -51,10 +66,10 @@
   let reportedRefreshError = "";
   $effect(() => {
     const refreshError = view.refreshError;
-    if (refreshError && refreshError !== reportedRefreshError) {
-      reportedRefreshError = refreshError;
-      toast.error(refreshError);
-    } else if (!refreshError) {
+    if (refreshError?.notify && refreshError.message !== reportedRefreshError) {
+      reportedRefreshError = refreshError.message;
+      toast.error(refreshError.message);
+    } else if (!refreshError && !view.refreshing) {
       reportedRefreshError = "";
     }
   });
@@ -62,11 +77,11 @@
   $effect(() => {
     const id = eventId;
     // Account changes must not inherit choices or a private receipt.
-    const identity = authentication.user?.id ?? null;
+    void authentication.token;
+    void authentication.user?.id;
     untrack(() => {
       void session.open(id);
     });
-    void identity;
     return () => session.dispose();
   });
 

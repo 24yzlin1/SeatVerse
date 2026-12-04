@@ -5,7 +5,15 @@
 import { endpoints } from "./endpoints";
 import { request } from "./restClient";
 import { adaptSeatMap } from "./seatMapData";
-import type { Booking, EventId, SeatId, SeatMapData, SeatStatistics } from "./types";
+import type {
+  Booking,
+  BookingCreateResult,
+  EventId,
+  SeatBrief,
+  SeatId,
+  SeatMapData,
+  SeatStatistics,
+} from "./types";
 
 export async function loadSeatMap(
   eventId: EventId,
@@ -25,7 +33,7 @@ export async function loadSeatMap(
 export async function submitBooking(
   eventId: EventId,
   seatIds: readonly SeatId[],
-): Promise<Booking> {
+): Promise<Booking[]> {
   if (!positiveId(eventId)) {
     throw new Error("活动编号无效，请重新进入活动");
   }
@@ -36,14 +44,14 @@ export async function submitBooking(
   ) {
     throw new Error("提交的座位无效，请重新选择");
   }
-  const booking = await request<unknown>(endpoints.bookingsCreate(), {
+  const result = await request<unknown>(endpoints.bookingsCreate(), {
     method: "POST",
     body: { eventId, seatIds: [...seatIds] },
   });
-  if (!validBooking(booking, eventId, seatIds)) {
+  if (!validBookingResult(result, eventId, seatIds)) {
     throw new Error("预约已提交，但返回结果异常；请先到我的预约核对结果");
   }
-  return booking;
+  return result.items;
 }
 
 export async function loadSeatStatistics(
@@ -109,11 +117,40 @@ function timestamp(value: unknown): value is string {
   );
 }
 
-function validBooking(
+function validBookingResult(
   value: unknown,
   eventId: EventId,
   seatIds: readonly SeatId[],
-): value is Booking {
+): value is BookingCreateResult {
+  if (
+    !record(value) ||
+    !Array.isArray(value.items) ||
+    value.items.length !== seatIds.length
+  ) {
+    return false;
+  }
+  const remainingSeats = new Set(seatIds);
+  const bookingIds = new Set<number>();
+  const ticketCodes = new Set<string>();
+  for (const booking of value.items) {
+    if (
+      !validSingleSeatBooking(booking, eventId) ||
+      !remainingSeats.delete(booking.seats[0].id) ||
+      bookingIds.has(booking.id) ||
+      ticketCodes.has(booking.ticketCode)
+    ) {
+      return false;
+    }
+    bookingIds.add(booking.id);
+    ticketCodes.add(booking.ticketCode);
+  }
+  return true;
+}
+
+function validSingleSeatBooking(
+  value: unknown,
+  eventId: EventId,
+): value is Booking & { seats: [SeatBrief] } {
   if (!record(value) || !record(value.event)) {
     return false;
   }
@@ -137,25 +174,17 @@ function validBooking(
     !positiveId(event.venue.id) ||
     !text(event.venue.name) ||
     !Array.isArray(value.seats) ||
-    value.seats.length !== seatIds.length
+    value.seats.length !== 1
   ) {
     return false;
   }
-  const returned = new Set<SeatId>();
-  for (const seat of value.seats) {
-    if (
-      !record(seat) ||
-      !positiveId(seat.id) ||
-      !seatIds.includes(seat.id) ||
-      returned.has(seat.id) ||
-      !positiveId(seat.row) ||
-      !positiveId(seat.number) ||
-      !text(seat.label) ||
-      seat.seatType !== "standard"
-    ) {
-      return false;
-    }
-    returned.add(seat.id);
-  }
-  return true;
+  const [seat] = value.seats;
+  return (
+    record(seat) &&
+    positiveId(seat.id) &&
+    positiveId(seat.row) &&
+    positiveId(seat.number) &&
+    text(seat.label) &&
+    seat.seatType === "standard"
+  );
 }

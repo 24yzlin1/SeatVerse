@@ -123,6 +123,10 @@ export interface Booking {
   seats: SeatBrief[];
 }
 
+export interface BookingCreateResult {
+  items: Booking[];
+}
+
 export interface Ticket {
   id: number;
   bookingId: number;

@@ -2,11 +2,12 @@
 
 Contains only SQL and row mapping:
 - Write operations take a caller-provided connection and neither commit nor close it;
-- Read operations open and close their own connections and return typed rows.
+- Read operations return typed rows and can use the transaction's connection when needed.
 """
 
 import sqlite3
 from collections.abc import Sequence
+from contextlib import closing, nullcontext
 
 from app.repos.database import (
     DatabaseConnection,
@@ -231,29 +232,23 @@ def insert_booking_seat(
     )
 
 
-def find_booking_detail(booking_id: int, user_id: int) -> BookingListRow | None:
-    connection = get_connection()
-    try:
-        row = fetch_one_row(
-            connection,
-            "SELECT b.id, b.status, b.created_at, b.cancelled_at, "
-            "t.ticket_code, "
-            "e.id AS event_id, e.title AS event_title, e.status AS event_status, "
-            "e.start_time AS event_start_time, e.end_time AS event_end_time, "
-            "v.id AS venue_id, v.name AS venue_name "
-            "FROM bookings b "
-            "JOIN events e ON e.id = b.event_id "
-            "JOIN venues v ON v.id = e.venue_id "
-            "JOIN tickets t ON t.booking_id = b.id "
-            "WHERE b.id = ? AND b.user_id = ?",
-            (booking_id, user_id),
-        )
-    finally:
-        connection.close()
-    return None if row is None else _row_to_booking_list(row)
+def list_created_bookings(
+    connection: DatabaseConnection, user_id: int, booking_ids: Sequence[int]
+) -> list[BookingListRow]:
+    if not booking_ids:
+        return []
+    placeholders = ",".join("?" for _ in booking_ids)
+    rows = fetch_all_rows(
+        connection,
+        _PUBLIC_QUERY + f"WHERE b.user_id = ? AND b.id IN ({placeholders}) ORDER BY b.id",
+        [user_id, *booking_ids],
+    )
+    return [_row_to_booking_list(row) for row in rows]
 
 
-def list_booking_seats(booking_ids: Sequence[int]) -> list[BookingSeatBriefRow]:
+def list_booking_seats(
+    booking_ids: Sequence[int], *, connection: DatabaseConnection | None = None
+) -> list[BookingSeatBriefRow]:
     if not booking_ids:
         return []
     placeholders = ",".join("?" for _ in booking_ids)
@@ -265,9 +260,6 @@ def list_booking_seats(booking_ids: Sequence[int]) -> list[BookingSeatBriefRow]:
         f"WHERE bs.booking_id IN ({placeholders}) "
         "ORDER BY bs.booking_id, s.row_number, s.seat_number"
     )
-    connection = get_connection()
-    try:
-        rows = fetch_all_rows(connection, sql, list(booking_ids))
-    finally:
-        connection.close()
+    with (closing(get_connection()) if connection is None else nullcontext(connection)) as db:
+        rows = fetch_all_rows(db, sql, list(booking_ids))
     return [_row_to_booking_seat(row) for row in rows]

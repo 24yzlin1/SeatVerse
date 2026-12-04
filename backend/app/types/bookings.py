@@ -121,6 +121,10 @@ class BookingPublic(BaseModel):
     seats: list[SeatBrief]
 
 
+class BookingCreateResult(BaseModel):
+    items: list[BookingPublic]
+
+
 class BookingPage(BaseModel):
     items: list[BookingPublic]
     total: int

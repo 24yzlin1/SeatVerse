@@ -13,6 +13,8 @@ from urllib.request import Request, urlopen
 
 from pydantic import BaseModel, RootModel
 
+from app.types.bookings import BookingCreateResult
+
 
 class Account(BaseModel):
     email: str
@@ -36,10 +38,6 @@ class UserId(BaseModel):
 class Login(BaseModel):
     token: str
     user: UserId
-
-
-class Receipt(BaseModel):
-    id: int
 
 
 def send(
@@ -138,7 +136,10 @@ def run(
     if booking_counts(database, event_id, users) != (before_bookings + 1, before_tickets + 1):
         raise RuntimeError("Losing requests left extra bookings or tickets")
     winner = codes.index(200)
-    booking = Receipt.model_validate(responses[winner].payload)
+    receipts = BookingCreateResult.model_validate(responses[winner].payload).items
+    if len(receipts) != 1 or [seat.id for seat in receipts[0].seats] != [seat_id]:
+        raise RuntimeError("The successful response must contain one ticket for the requested seat")
+    booking = receipts[0]
     with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
         owner = db.execute(
             "SELECT b.id,b.user_id FROM bookings b JOIN booking_seats bs ON bs.booking_id=b.id "
