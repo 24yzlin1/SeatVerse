@@ -29,6 +29,7 @@ export {
   MALFORMED_RESPONSE_MESSAGE,
   NETWORK_ERROR_MESSAGE,
   RESPONSE_CODE_MESSAGES,
+  SEAT_RECOMMENDATION_FAILED_MESSAGE,
   resolveMessage,
 } from "./messages";
 export { ApiError } from "./types";
@@ -50,6 +51,9 @@ export type {
   AIChatRequest,
   AIChatResponse,
   AIChatRole,
+  AISeatRecommendation,
+  AISeatRecommendationRequest,
+  AISeatRecommendationSource,
   Booking,
   BookingStatus,
   EventId,
@@ -66,6 +70,7 @@ export type {
   SeatBrief,
   SeatId,
   SeatMapData,
+  SeatPreferences,
   SeatSelectionEvent,
   SeatType,
   SeatStatistics,

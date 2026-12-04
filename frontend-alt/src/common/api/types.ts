@@ -265,6 +265,43 @@ export interface AIChatResponse {
   suggestions: string[];
 }
 
+// ===== AI seat recommendation =====
+
+// Preference switches for POST /ai/seat-recommendation. The backend applies
+// the documented defaults when a field is omitted; `together` is always true
+// in P2 because only contiguous blocks are supported.
+export interface SeatPreferences {
+  /** Prefer rows closer to the stage. Default: false. */
+  nearFront?: boolean;
+  /** Prefer the first or last column. Default: false. */
+  aisle?: boolean;
+  /** P2 only supports contiguous blocks. Default: true. */
+  together?: boolean;
+  /** Avoid the outermost columns and accessible seats. Default: true. */
+  avoidEdges?: boolean;
+}
+
+// Request body of POST /ai/seat-recommendation. `count` is 1-6; `note` is
+// trimmed and limited to 100 characters by the backend.
+export interface AISeatRecommendationRequest {
+  eventId: number;
+  count: number;
+  preferences?: SeatPreferences;
+  note?: string;
+}
+
+// Which layer produced the ranking/reason. The UI must not display this field.
+export type AISeatRecommendationSource = "llm" | "rules";
+
+// Payload of POST /ai/seat-recommendation. `seatIds` and `seats` have exactly
+// `count` entries; seats are available and contiguous when the call succeeds.
+export interface AISeatRecommendation {
+  seatIds: number[];
+  seats: SeatBrief[];
+  reason: string;
+  source: AISeatRecommendationSource;
+}
+
 // ===== Errors =====
 
 // Unified exception thrown by the request layer.
@@ -272,7 +309,7 @@ export interface AIChatResponse {
 // Possible `code` values:
 //   0   transport failure / timeout
 //   -1  response is not a valid envelope (parse failure, missing code/message)
-//   any backend business code: 400 / 401 / 403 / 404 / 409
+//   any backend business code: 400 / 401 / 403 / 404 / 409 / 429 / 503
 export class ApiError extends Error {
   readonly code: number;
 

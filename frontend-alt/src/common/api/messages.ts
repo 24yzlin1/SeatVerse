@@ -128,6 +128,14 @@ const BACKEND_MESSAGE_TRANSLATIONS: Readonly<Record<string, string>> = {
   // AI assistant.
   "AI assistant is temporarily unavailable": "AI 助手暂不可用",
   "The last message must be from the user": "最后一条消息必须由你发出",
+
+  // AI seat recommendation.
+  "Seat count must be between 1 and 6": "推荐人数需在 1—6 人之间",
+  "Note must be at most 100 characters": "备注不能超过 100 个字符",
+  "Invalid seat preferences": "推荐偏好格式不正确",
+  "No adjacent seats are available for the requested party size":
+    "没有满足人数的连座，请调整人数或偏好",
+  "Daily AI usage limit reached": "今日 AI 使用次数已达上限，请明天再试",
 };
 
 // Transport layer failure (network down, backend not running, timeout,
@@ -148,6 +156,10 @@ export const AVATAR_UPDATE_FAILED_MESSAGE = "头像更新失败，请重试";
 
 // Fallback when the assistant request rejects without an ApiError.
 export const CHAT_REQUEST_FAILED_MESSAGE = "AI 助手暂时无法回答，请稍后再试";
+
+// Fallback when the seat-recommendation request rejects without an ApiError.
+export const SEAT_RECOMMENDATION_FAILED_MESSAGE =
+  "AI 推荐暂时不可用，请稍后再试";
 
 // Final message when every fallback missed.
 export const FALLBACK_MESSAGE = "操作失败，请稍后重试";
