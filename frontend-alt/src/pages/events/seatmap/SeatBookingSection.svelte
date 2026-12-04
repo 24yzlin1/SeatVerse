@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { push } from "svelte-spa-router";
   import {
     RiBox3Line,
     RiCheckLine,
     RiCloseCircleLine,
     RiEraserLine,
     RiLoader4Line,
+    RiRobot2Line,
   } from "remixicon-svelte";
 
   import * as Item from "$lib/components/ui/item";
@@ -17,6 +19,7 @@
     SEAT_VISUAL_LABEL,
     seatVisualState,
   } from "@/common/utils/seatSelection";
+  import { authentication } from "@/common/stores/authentication.svelte";
   import type {
     SeatId,
     SeatMapData,
@@ -48,6 +51,16 @@
     onClear: () => void;
     onConfirm: () => void;
   } = $props();
+
+  // The route guard also protects the assistant page; prompt for a session
+  // first so a signed-out tap never lands on the guard page unexpectedly.
+  function openAssistant(): void {
+    if (!authentication.isLoggedIn) {
+      window.dispatchEvent(new CustomEvent("seatverse:login-requested"));
+      return;
+    }
+    push(`/events/${data.event.id}/assistant`);
+  }
 
   // Pure view state; switching modes never touches the shared selection.
   let immersive = $state(true);
@@ -136,6 +149,15 @@ removes it from the selection. -->
   aria-label="预约确认"
 >
   <div class="flex items-center gap-2 shrink-0">
+    <Button
+      variant="secondary"
+      size="icon"
+      aria-label="AI 助手"
+      title="AI 助手"
+      onclick={openAssistant}
+    >
+      <RiRobot2Line />
+    </Button>
     <Button
       variant={immersive ? "default" : "secondary"}
       size="icon"

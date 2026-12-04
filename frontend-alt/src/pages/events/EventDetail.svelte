@@ -10,6 +10,7 @@
     RiLoader4Line,
     RiMapPinLine,
     RiReceiptLine,
+    RiRobot2Line,
     RiUserLine,
   } from "remixicon-svelte";
 
@@ -45,6 +46,18 @@
   const eventId = $derived(
     /^[1-9]\d*$/.test(params.id ?? "") ? Number(params.id) : Number.NaN,
   );
+
+  // The route guard also protects the assistant page; prompt for a session
+  // first so a signed-out tap never lands on the guard page unexpectedly.
+  function openAssistant(): void {
+    if (!authentication.isLoggedIn) {
+      window.dispatchEvent(new CustomEvent("seatverse:login-requested"));
+      return;
+    }
+    if (Number.isSafeInteger(eventId)) {
+      push(`/events/${eventId}/assistant`);
+    }
+  }
 
   let error = $state("");
 
@@ -308,6 +321,15 @@
         </Tabs.List>
       </Tabs.Root>
     </div>
+    <Button
+      variant="secondary"
+      size="icon"
+      aria-label="AI 助手"
+      title="AI 助手"
+      onclick={openAssistant}
+    >
+      <RiRobot2Line />
+    </Button>
   </div>
 
   {#if selectedOption === "0"}

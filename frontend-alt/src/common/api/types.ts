@@ -240,6 +240,31 @@ export interface UploadResult {
   url: string;
 }
 
+// ===== AI assistant =====
+
+export type AIChatRole = "user" | "assistant";
+
+// One turn of the assistant conversation. The backend caps each content at
+// 500 characters and accepts at most 10 messages per request.
+export interface AIChatMessage {
+  role: AIChatRole;
+  content: string;
+}
+
+// Payload of POST /ai/chat. `eventId` is optional; when present the backend
+// grounds the reply in that event's data.
+export interface AIChatRequest {
+  eventId?: number;
+  messages: AIChatMessage[];
+}
+
+// Reply of POST /ai/chat. `suggestions` are follow-up questions offered as
+// quick actions; the backend may return an empty list.
+export interface AIChatResponse {
+  reply: string;
+  suggestions: string[];
+}
+
 // ===== Errors =====
 
 // Unified exception thrown by the request layer.
