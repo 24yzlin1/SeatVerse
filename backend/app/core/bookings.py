@@ -17,11 +17,11 @@ from datetime import datetime, timezone
 
 from app.core.common import AppError
 from app.repos.bookings import (
-    find_booking_detail,
     find_event_for_booking_in_transaction,
     insert_booking,
     insert_booking_seat,
     list_booking_seats,
+    list_created_bookings,
     list_user_bookings,
     find_booking_in_transaction,
     active_booking_seat_ids,
@@ -200,8 +200,8 @@ def _to_public(
 
 def create_booking(
     identity: Identity, request: CreateBookingRequest
-) -> BookingPublic:
-    booking_id = 0
+) -> list[BookingPublic]:
+    booking_ids: list[int] = []
     connection = get_connection()
     try:
         try:
@@ -228,27 +228,28 @@ def create_booking(
                     ):
                         raise AppError(409, "Seat was just booked; please choose again")
 
-                booking_id = insert_booking(
-                    connection,
-                    event.event_id,
-                    identity.user_id,
-                    created_at,
-                )
-                for seat_id in request.seatIds:
+                    booking_id = insert_booking(
+                        connection,
+                        event.event_id,
+                        identity.user_id,
+                        created_at,
+                    )
                     insert_booking_seat(
                         connection, booking_id, event.event_id, seat_id
                     )
+                    _insert_ticket_with_retry(connection, booking_id)
+                    booking_ids.append(booking_id)
 
-                _insert_ticket_with_retry(connection, booking_id)
+                # Read the receipts in the same transaction so a concurrent
+                # cancellation or check-in cannot change the creation response.
+                details = list_created_bookings(connection, identity.user_id, booking_ids)
+                if len(details) != len(booking_ids):
+                    raise RuntimeError("Inserted booking rows not found")
+                seats = list_booking_seats(booking_ids, connection=connection)
+                return [_to_public(detail, seats) for detail in details]
         except sqlite3.IntegrityError as error:
             if "booking_seats" in str(error):
                 raise AppError(409, "Seat was just booked; please choose again") from None
             raise
     finally:
         connection.close()
-
-    detail = find_booking_detail(booking_id, identity.user_id)
-    if detail is None:
-        raise RuntimeError("Inserted booking row not found")
-    seat_rows = list_booking_seats([booking_id])
-    return _to_public(detail, seat_rows)

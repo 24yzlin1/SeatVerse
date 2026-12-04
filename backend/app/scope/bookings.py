@@ -12,7 +12,7 @@ from app.scope.authentication import require_identity
 from app.scope.common import ok
 from app.types.authentication import Identity
 from app.types.bookings import (
-    BookingPublic,
+    BookingCreateResult,
     CreateBookingRequest,
     BookingPage,
     CancelBookingPayload,
@@ -48,7 +48,7 @@ def cancel_booking(
 def create_booking(
     body: CreateBookingRequest,
     identity: Identity = Depends(require_identity),
-) -> ResponsePayload[BookingPublic]:
+) -> ResponsePayload[BookingCreateResult]:
     if body.eventId < 1:
         raise AppError(400, "Event id must be a positive integer")
     if not body.seatIds:
@@ -63,4 +63,4 @@ def create_booking(
         eventId=body.eventId,
         seatIds=list(body.seatIds),
     )
-    return ok(create_booking_core(identity, request))
+    return ok(BookingCreateResult(items=create_booking_core(identity, request)))
