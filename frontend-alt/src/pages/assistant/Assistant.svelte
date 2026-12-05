@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, tick } from "svelte";
+  import { getContext, onMount, tick } from "svelte";
   import { push } from "svelte-spa-router";
   import { toast } from "svelte-sonner";
   import {
@@ -56,10 +56,6 @@
     /^[1-9]\d*$/.test(params.id ?? "") ? Number(params.id) : Number.NaN,
   );
 
-  const backTarget = $derived(
-    Number.isSafeInteger(eventId) ? `/events/${eventId}` : "/events",
-  );
-
   let eventTitle = $state("");
   let eventStartTime = $state("");
   let pageError = $state("");
@@ -71,6 +67,22 @@
   let pending = $state(false);
   let quickQuestions = $state<string[]>([...INITIAL_QUESTIONS]);
   let scrollContainer = $state<HTMLDivElement | null>(null);
+
+  // Mirror the footer's padding trick: measure the stacked blocks and give the
+  // message list the leftover height, so the composer rests on the bottom edge
+  // even before the conversation is long enough to scroll.
+  const contentHeight = getContext<{ readonly value: number }>(
+    "seatverse:content-height",
+  );
+  let topBarHeight = $state(0);
+  let listHeight = $state(0);
+  let composerHeight = $state(0);
+  const listMargin = $derived(
+    Math.max(
+      0,
+      contentHeight.value - topBarHeight - listHeight - composerHeight,
+    ),
+  );
 
   const userInitial = $derived(
     authentication.user?.name.charAt(0).toUpperCase() ?? "",
@@ -182,6 +194,7 @@
   />
 {:else}
   <div
+    bind:clientHeight={topBarHeight}
     class={[
       "z-9",
       "sticky",
@@ -196,14 +209,34 @@
     ]}
   >
     <p class={["text-sm", "font-semibold"]}>
-      {eventTitle} · {formatDateTime(eventStartTime)}
+      {eventTitle}<br />{formatDateTime(eventStartTime)}
     </p>
   </div>
 
   <div
-    class={["p-6", "flex", "flex-col", "gap-4", "min-h-[75vh]"]}
+    class={["p-6", "flex", "flex-col", "gap-4"]}
     bind:this={scrollContainer}
+    bind:clientHeight={listHeight}
+    style:margin-bottom={`${listMargin}px`}
   >
+    <Message.Group>
+      <Message.Root align="start">
+        <Message.Avatar>
+          <Avatar.Root>
+            <Avatar.Fallback>
+              <RiRobot2Line class={["size-4"]} />
+            </Avatar.Fallback>
+          </Avatar.Root>
+        </Message.Avatar>
+        <Message.Content>
+          <Bubble.Root variant="muted">
+            <Bubble.Content
+              >您好！我是您在本场活动中的智能助手，可以帮您查询活动时间、场馆位置和取票退票规则，也能结合座位情况为您推荐座位。有什么想了解的直接问我吧。</Bubble.Content
+            >
+          </Bubble.Root>
+        </Message.Content>
+      </Message.Root>
+    </Message.Group>
     {#each messageGroups as group, groupIndex (groupIndex)}
       <Message.Group>
         {#each group.entries as entry, entryIndex (entryIndex)}
@@ -241,6 +274,7 @@
   </div>
 
   <section
+    bind:clientHeight={composerHeight}
     class={[
       "sticky",
       "bottom-0",

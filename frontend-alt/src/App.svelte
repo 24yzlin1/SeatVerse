@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ModeWatcher } from "mode-watcher";
-  import { onMount } from "svelte";
+  import { onMount, setContext } from "svelte";
   import Router, {
     pop,
     push,
@@ -51,6 +51,15 @@
   const footerMargin = $derived(
     Math.max(0, screenHeight - headerHeight - bodyHeight - footerHeight),
   );
+
+  // The assistant page fills the leftover height below its message list the
+  // same way the footer does; expose the usable height between the fixed
+  // header and footer so the page never has to duplicate these measurements.
+  setContext("seatverse:content-height", {
+    get value(): number {
+      return Math.max(0, screenHeight - headerHeight - footerHeight);
+    },
+  });
 
   const menu = $derived<[string, [string, string][]][]>([
     [
