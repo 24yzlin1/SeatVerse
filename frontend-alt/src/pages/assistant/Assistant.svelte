@@ -4,7 +4,9 @@
   import { toast } from "svelte-sonner";
   import {
     RiArrowLeftLine,
+    RiLoader4Line,
     RiRobot2Line,
+    RiSendPlane2Line,
     RiSendPlaneLine,
   } from "remixicon-svelte";
 
@@ -12,7 +14,7 @@
   import * as Bubble from "$lib/components/ui/bubble";
   import { Button } from "$lib/components/ui/button";
   import * as Message from "$lib/components/ui/message";
-  import { Skeleton } from "$lib/components/ui/skeleton";
+  import * as Marker from "$lib/components/ui/marker";
   import { Textarea } from "$lib/components/ui/textarea";
 
   import Error from "@/common/Error.svelte";
@@ -179,131 +181,118 @@
     backCallback={() => push("/events")}
   />
 {:else}
-  <div class={["flex", "flex-col", "h-[calc(100dvh-7.75rem)]"]}>
-    <header class={["shrink-0", "px-6", "py-4", "flex", "items-center", "gap-3"]}>
-      <Button
-        variant="secondary"
-        size="icon"
-        aria-label="返回"
-        title="返回"
-        onclick={() => push(backTarget)}
-      >
-        <RiArrowLeftLine />
-      </Button>
-      <div class={["flex", "min-w-0", "flex-col", "gap-1"]}>
-        <h1 class={["text-lg", "font-semibold"]}>AI 助手</h1>
-        {#if eventTitle.length > 0}
-          <p class={["text-sm", "text-muted-foreground", "line-clamp-1"]}>
-            {eventTitle} · {formatDateTime(eventStartTime)}
-          </p>
-        {/if}
-      </div>
-    </header>
+  <div
+    class={[
+      "z-9",
+      "sticky",
+      "top-14",
+      "h-14",
+      "px-6",
+      "flex",
+      "items-center",
+      "gap-4",
+      "bg-background/80",
+      "backdrop-blur-xs",
+    ]}
+  >
+    <p class={["text-sm", "font-semibold"]}>
+      {eventTitle} · {formatDateTime(eventStartTime)}
+    </p>
+  </div>
 
-    <div
-      bind:this={scrollContainer}
-      class={[
-        "flex-1",
-        "min-h-0",
-        "overflow-y-auto",
-        "px-6",
-        "flex",
-        "flex-col",
-        "gap-4",
-      ]}
-    >
-      {#each messageGroups as group, groupIndex (groupIndex)}
-        <Message.Group>
-          {#each group.entries as entry, entryIndex (entryIndex)}
-            <Message.Root align={group.role === "user" ? "end" : "start"}>
-              <Message.Avatar>
-                <Avatar.Root size="sm">
-                  {#if group.role === "user"}
-                    <Avatar.Fallback>{userInitial}</Avatar.Fallback>
-                  {:else}
-                    <Avatar.Fallback>
-                      <RiRobot2Line class={["size-4"]} />
-                    </Avatar.Fallback>
-                  {/if}
-                </Avatar.Root>
-              </Message.Avatar>
-              <Message.Content>
-                <Bubble.Root
-                  variant={group.role === "user" ? "default" : "muted"}
-                >
-                  <Bubble.Content>{entry.content}</Bubble.Content>
-                </Bubble.Root>
-              </Message.Content>
-            </Message.Root>
-          {/each}
-        </Message.Group>
-      {/each}
-
-      {#if pending}
-        <Message.Root align="start">
-          <Message.Avatar>
-            <Avatar.Root size="sm">
-              <Avatar.Fallback>
-                <RiRobot2Line class={["size-4"]} />
-              </Avatar.Fallback>
-            </Avatar.Root>
-          </Message.Avatar>
-          <Message.Content>
-            <Skeleton class={["h-10", "w-48", "rounded-3xl"]} />
-          </Message.Content>
-        </Message.Root>
-      {/if}
-    </div>
-
-    <div
-      class={[
-        "shrink-0",
-        "px-6",
-        "py-3",
-        "flex",
-        "flex-col",
-        "gap-2",
-        "bg-background/80",
-        "backdrop-blur-xs",
-      ]}
-    >
-      <div class={["flex", "gap-2", "overflow-x-auto"]}>
-        {#each quickQuestions as question (question)}
-          <Button
-            variant="secondary"
-            size="sm"
-            class={["shrink-0"]}
-            disabled={pending}
-            onclick={() => {
-              void send(question);
-            }}
-          >
-            {question}
-          </Button>
+  <div
+    class={["p-6", "flex", "flex-col", "gap-4", "min-h-[75vh]"]}
+    bind:this={scrollContainer}
+  >
+    {#each messageGroups as group, groupIndex (groupIndex)}
+      <Message.Group>
+        {#each group.entries as entry, entryIndex (entryIndex)}
+          <Message.Root align={group.role === "user" ? "end" : "start"}>
+            <Message.Avatar>
+              <Avatar.Root>
+                {#if group.role === "user"}
+                  <Avatar.Fallback>{userInitial}</Avatar.Fallback>
+                {:else}
+                  <Avatar.Fallback>
+                    <RiRobot2Line class={["size-4"]} />
+                  </Avatar.Fallback>
+                {/if}
+              </Avatar.Root>
+            </Message.Avatar>
+            <Message.Content>
+              <Bubble.Root
+                variant={group.role === "user" ? "default" : "muted"}
+              >
+                <Bubble.Content>{entry.content}</Bubble.Content>
+              </Bubble.Root>
+            </Message.Content>
+          </Message.Root>
         {/each}
-      </div>
-      <div class={["flex", "items-end", "gap-2"]}>
-        <Textarea
-          bind:value={draft}
-          rows={1}
-          maxlength={500}
-          class={["min-h-9"]}
-          aria-label="输入问题"
-          disabled={pending}
-          onkeydown={onKeydown}
-        />
+      </Message.Group>
+    {/each}
+
+    {#if pending}
+      <Marker.Root role="status">
+        <Marker.Content class="shimmer">
+          <span class="font-medium">Oliver</span> is typing...
+        </Marker.Content>
+      </Marker.Root>
+    {/if}
+  </div>
+
+  <section
+    class={[
+      "sticky",
+      "bottom-0",
+      "z-9",
+      "py-3",
+      "flex",
+      "flex-col",
+      "gap-2",
+      "bg-background/80",
+      "backdrop-blur-xs",
+    ]}
+  >
+    <div class={["px-6", "flex", "gap-2", "overflow-x-auto"]}>
+      {#each quickQuestions as question (question)}
         <Button
-          size="icon"
-          aria-label="发送"
-          title="发送"
-          disabled={pending || draft.trim().length === 0}
+          variant="secondary"
+          size="sm"
+          class={["shrink-0"]}
+          disabled={pending}
           onclick={() => {
-            void send(draft);
+            void send(question);
           }}
         >
-          <RiSendPlaneLine />
+          {question}
         </Button>
-      </div>
+      {/each}
     </div>
-  </div>
+    <div class={["px-6", "flex", "items-center", "gap-2"]}>
+      <Textarea
+        bind:value={draft}
+        rows={1}
+        maxlength={500}
+        class={["min-h-9"]}
+        aria-label="输入问题"
+        disabled={pending}
+        onkeydown={onKeydown}
+      />
+      <Button
+        size="icon"
+        aria-label="发送"
+        title="发送"
+        disabled={pending || draft.trim().length === 0}
+        onclick={() => {
+          void send(draft);
+        }}
+      >
+        {#if pending}
+          <RiLoader4Line class={["animate-spin"]} />
+        {:else}
+          <RiSendPlane2Line />
+        {/if}
+      </Button>
+    </div>
+  </section>
 {/if}

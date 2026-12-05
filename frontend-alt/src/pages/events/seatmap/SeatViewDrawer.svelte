@@ -26,7 +26,7 @@
     </Drawer.Title>
     {#if focusSeat}
       <div class={["grow", "min-h-0", "px-4"]}>
-        <SeatViewScene {seats} focusSeat={focusSeat} />
+        <SeatViewScene {seats} {focusSeat} />
       </div>
     {/if}
     <!-- No actions here, but the footer band is kept so the layout matches

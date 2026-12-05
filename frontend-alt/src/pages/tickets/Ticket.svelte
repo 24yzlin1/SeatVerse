@@ -36,7 +36,9 @@
   async function loadTicket(currentBookingId: number) {
     await loader.run(
       (signal) =>
-        request<TicketRecord>(endpoints.bookingTicket(currentBookingId), { signal }),
+        request<TicketRecord>(endpoints.bookingTicket(currentBookingId), {
+          signal,
+        }),
       (value) => {
         ticket = value;
       },

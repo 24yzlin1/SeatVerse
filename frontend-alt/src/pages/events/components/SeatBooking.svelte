@@ -11,9 +11,7 @@
   } from "@/common/api";
   import SeatBookingSection from "@/pages/events/seatmap/SeatBookingSection.svelte";
 
-  const {
-    eventId,
-  }: { eventId: number } = $props();
+  const { eventId }: { eventId: number } = $props();
   const session = new SeatMapSession(
     { loadSeatMap, submitBooking },
     (state) => {

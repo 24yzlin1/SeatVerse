@@ -32,8 +32,5 @@
     </Canvas>
   </svelte:boundary>
 {:else}
-  <Error
-    title="座位视角进不去"
-    description="3D 渲染暂时失败，稍后再打开试试"
-  />
+  <Error title="座位视角进不去" description="3D 渲染暂时失败，稍后再打开试试" />
 {/if}

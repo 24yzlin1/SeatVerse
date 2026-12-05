@@ -189,15 +189,15 @@ sticky bottom-0 z-9 h-14 px-6 flex items-center justify-between gap-4 bg-backgro
 
 ## 7. 反馈与状态速查
 
-| 场景 | 呈现 |
-| --- | --- |
-| 页面级加载失败 | 整页 `Error`（可带 reloadCallback） |
-| 局部数据失败 | `toast.error` 一条，同因只报一次 |
-| 操作成功 | `toast.success` 一条 |
-| 数据加载中 | TODO：暂空白占位，待补骨架屏；禁用「加载中…」文案 |
-| 列表为空 | 空白，不渲染占位 |
-| 未登录/无权限 | `RequireAuthorize` Empty 守卫块 |
-| 需要引导的信息 | 动作触发时 toast，不做常驻提示 |
+| 场景           | 呈现                                              |
+| -------------- | ------------------------------------------------- |
+| 页面级加载失败 | 整页 `Error`（可带 reloadCallback）               |
+| 局部数据失败   | `toast.error` 一条，同因只报一次                  |
+| 操作成功       | `toast.success` 一条                              |
+| 数据加载中     | TODO：暂空白占位，待补骨架屏；禁用「加载中…」文案 |
+| 列表为空       | 空白，不渲染占位                                  |
+| 未登录/无权限  | `RequireAuthorize` Empty 守卫块                   |
+| 需要引导的信息 | 动作触发时 toast，不做常驻提示                    |
 
 ## 8. 图标
 

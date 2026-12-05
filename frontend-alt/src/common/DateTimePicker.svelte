@@ -62,9 +62,9 @@
   );
 
   function commit(nextDate: CalendarDate, nextTime: string) {
-    const [hours, minutes] = nextTime.split(":").map((part) =>
-      Number.parseInt(part, 10),
-    );
+    const [hours, minutes] = nextTime
+      .split(":")
+      .map((part) => Number.parseInt(part, 10));
     if (!Number.isFinite(hours) || !Number.isFinite(minutes)) {
       return;
     }
@@ -107,7 +107,7 @@
         {id}
         type="button"
         variant="outline"
-        disabled={disabled}
+        {disabled}
         class={[
           "w-full",
           "justify-start",
@@ -126,17 +126,26 @@
       type="single"
       locale="zh-CN"
       value={selected?.date}
-      onValueChange={onValueChange}
-      disabled={disabled}
+      {onValueChange}
+      {disabled}
     />
-    <div class={["border-t", "border-border", "p-3", "flex", "items-center", "gap-2"]}>
+    <div
+      class={[
+        "border-t",
+        "border-border",
+        "p-3",
+        "flex",
+        "items-center",
+        "gap-2",
+      ]}
+    >
       <Label for={id === undefined ? undefined : `${id}-time`}>时间</Label>
       <Input
         id={id === undefined ? undefined : `${id}-time`}
         type="time"
         step={300}
         value={timeText}
-        disabled={disabled}
+        {disabled}
         oninput={onTimeInput}
       />
     </div>

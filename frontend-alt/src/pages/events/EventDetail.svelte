@@ -362,10 +362,7 @@
   {#if selectedOption === "1"}
     <div class={["px-2", "flex", "flex-col"]}>
       {#if !authentication.isLoggedIn}
-        <Error
-          title="请先登录"
-          description="登录后才能查看你的预约"
-        />
+        <Error title="请先登录" description="登录后才能查看你的预约" />
       {:else if eventBookings}
         {#each eventBookings as booking (booking.id)}
           <!-- Tapping the row previews the seat perspective; the ticket and
@@ -403,9 +400,7 @@
               >
                 <RiReceiptLine />
               </Button>
-              {#if booking.status === "reserved" &&
-                detail &&
-                now < Date.parse(detail.endTime)}
+              {#if booking.status === "reserved" && detail && now < Date.parse(detail.endTime)}
                 <Button
                   variant="secondary"
                   size="icon"
@@ -428,8 +423,7 @@
           </Item.Root>
         {/each}
       {/if}
-      {#if authentication.isLoggedIn && eventBookings &&
-        eventBookings.length < bookingTotal}
+      {#if authentication.isLoggedIn && eventBookings && eventBookings.length < bookingTotal}
         <Button
           variant="secondary"
           disabled={bookingLoading}

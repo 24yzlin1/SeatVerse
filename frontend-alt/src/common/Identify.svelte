@@ -39,7 +39,9 @@
       toast.success("头像已更新");
     } catch (error: unknown) {
       toast.error(
-        error instanceof ApiError ? error.message : AVATAR_UPDATE_FAILED_MESSAGE,
+        error instanceof ApiError
+          ? error.message
+          : AVATAR_UPDATE_FAILED_MESSAGE,
       );
     }
   }

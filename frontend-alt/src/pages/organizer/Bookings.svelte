@@ -151,17 +151,19 @@
         <p class={["text-sm", "text-muted-foreground"]}>参与情况暂不可用</p>
       {/if}
     </div>
-    <div class={[
-      "sticky",
-      "top-14",
-      "h-14",
-      "px-6",
-      "flex",
-      "items-center",
-      "gap-4",
-      "bg-background/80",
-      "backdrop-blur-xs",
-    ]}>
+    <div
+      class={[
+        "sticky",
+        "top-14",
+        "h-14",
+        "px-6",
+        "flex",
+        "items-center",
+        "gap-4",
+        "bg-background/80",
+        "backdrop-blur-xs",
+      ]}
+    >
       <div class={["grow", "overflow-x-scroll", "overflow-y-hidden"]}>
         <Tabs.Root bind:value={rosterStatusFilter} class={["w-full"]}>
           <Tabs.List>
@@ -183,9 +185,8 @@
                 {rosterEntry.user.name}
               </Item.Title>
               <Item.Description class={["line-clamp-1"]}>
-                {rosterEntry.seats
-                  .map((seat) => seat.label)
-                  .join("、")} · 预约于 {formatDateTime(rosterEntry.createdAt)}
+                {rosterEntry.seats.map((seat) => seat.label).join("、")} · 预约于
+                {formatDateTime(rosterEntry.createdAt)}
               </Item.Description>
               <div class={["flex", "gap-2"]}>
                 <Badge

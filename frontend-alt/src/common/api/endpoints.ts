@@ -35,7 +35,8 @@ export const endpoints = {
     `/events/${encodePathSegment(id)}/bookings`,
   eventRosterSummary: (id: string | number) =>
     `/events/${encodePathSegment(id)}/roster-summary`,
-  eventSeatMap: (id: string | number) => `/events/${encodePathSegment(id)}/seat-map`,
+  eventSeatMap: (id: string | number) =>
+    `/events/${encodePathSegment(id)}/seat-map`,
   bookingsMe: () => "/bookings/me",
   bookingsSearch: () => "/bookings/search",
   bookingCancel: (id: string | number) =>

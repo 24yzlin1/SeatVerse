@@ -19,10 +19,7 @@
     setSeatPalette,
     updateVenueShell,
   } from "./scene-model";
-  import {
-    SeatPointerGesture,
-    pickSeat,
-  } from "./seat-interaction";
+  import { SeatPointerGesture, pickSeat } from "./seat-interaction";
   import { seatVisualState } from "@/common/utils/seatSelection";
   import type { SeatSceneProps } from "./types";
 

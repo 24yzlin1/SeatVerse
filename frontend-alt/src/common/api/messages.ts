@@ -71,8 +71,10 @@ const BACKEND_MESSAGE_TRANSLATIONS: Readonly<Record<string, string>> = {
   "Venue id must be a positive integer": "场馆不存在或编号不正确",
   "Venue not found": "场馆不存在",
   "No venue is configured": "尚未配置场馆，无法创建活动",
-  "Venue id must match the only configured venue": "场馆编号与已配置的场馆不一致",
-  "Event status was changed by another request": "活动状态已被其他操作修改，请刷新后重试",
+  "Venue id must match the only configured venue":
+    "场馆编号与已配置的场馆不一致",
+  "Event status was changed by another request":
+    "活动状态已被其他操作修改，请刷新后重试",
   "Status only supports draft, published, closed, cancelled":
     "活动状态仅支持 draft、published、closed、cancelled",
 
@@ -98,7 +100,8 @@ const BACKEND_MESSAGE_TRANSLATIONS: Readonly<Record<string, string>> = {
     "活动已开始或已结束，无法取消预约",
   "Booking status has changed; cancellation failed":
     "预约状态已变化，取消未生效，请刷新后重试",
-  "Event is not published yet; booking is not allowed": "活动尚未发布，暂时无法预约",
+  "Event is not published yet; booking is not allowed":
+    "活动尚未发布，暂时无法预约",
   "Event has stopped taking bookings": "活动已停止预约",
   "Event is cancelled": "活动已取消，无法预约",
   "Event has ended": "活动已结束，无法预约",

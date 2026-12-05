@@ -136,7 +136,11 @@ removes it from the selection. -->
     </Item.Root>
   {/each}
 </div>
-<SeatViewDrawer bind:open={seatViewOpen} focusSeat={seatViewSeat} seats={data.seats} />
+<SeatViewDrawer
+  bind:open={seatViewOpen}
+  focusSeat={seatViewSeat}
+  seats={data.seats}
+/>
 <p class="sr-only" role="status">
   {#if hoveredSeat}
     {hoveredSeat.label} · {SEAT_VISUAL_LABEL[
@@ -145,7 +149,19 @@ removes it from the selection. -->
   {/if}
 </p>
 <section
-  class="sticky bottom-0 z-9 h-14 px-6 flex items-center justify-between gap-4 bg-background/80 backdrop-blur-xs"
+  class={[
+    "sticky",
+    "bottom-0",
+    "z-9",
+    "h-14",
+    "px-6",
+    "flex",
+    "items-center",
+    "justify-between",
+    "gap-4",
+    "bg-background/80",
+    "backdrop-blur-xs",
+  ]}
   aria-label="预约确认"
 >
   <div class="flex items-center gap-2 shrink-0">

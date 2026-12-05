@@ -49,7 +49,13 @@
 </script>
 
 <div
-  class={["h-full", "w-full", "focus-visible:outline-2", "focus-visible:outline-(--foreground)", "focus-visible:outline-offset-3"]}
+  class={[
+    "h-full",
+    "w-full",
+    "focus-visible:outline-2",
+    "focus-visible:outline-(--foreground)",
+    "focus-visible:outline-offset-3",
+  ]}
   role="group"
   aria-label="平面选座"
 >
@@ -58,7 +64,22 @@
     style:aspect-ratio={width / depth}
   >
     <div
-      class={["absolute", "-translate-x-1/2", "-translate-y-1/2", "flex", "flex-col", "items-center", "justify-center", "gap-1.5", "border", "border-(--border)", "rounded-t-lg", "rounded-b-[28px]", "bg-(--muted)", "text-(--muted-foreground)"]}
+      class={[
+        "absolute",
+        "-translate-x-1/2",
+        "-translate-y-1/2",
+        "flex",
+        "flex-col",
+        "items-center",
+        "justify-center",
+        "gap-1.5",
+        "border",
+        "border-(--border)",
+        "rounded-t-lg",
+        "rounded-b-[28px]",
+        "bg-(--muted)",
+        "text-(--muted-foreground)",
+      ]}
       style:left={`${stage.left}%`}
       style:top={`${stage.top}%`}
       style:width={`${(venueLayout.stage.width / width) * 100}%`}
@@ -68,7 +89,16 @@
       <span class={["text-[9px]", "tracking-[0.2em]"]}>STAGE</span>
     </div>
     <div
-      class={["absolute", "-translate-x-1/2", "-translate-y-1/2", "flex", "items-center", "justify-center", "bg-(--muted)", "rounded-lg"]}
+      class={[
+        "absolute",
+        "-translate-x-1/2",
+        "-translate-y-1/2",
+        "flex",
+        "items-center",
+        "justify-center",
+        "bg-(--muted)",
+        "rounded-lg",
+      ]}
       aria-hidden="true"
       style:left={`${aisle.left}%`}
       style:top={`${aisle.top}%`}
@@ -76,16 +106,26 @@
       style:height={`${(venueLayout.aisle.depth / depth) * 100}%`}
     >
       <span
-        class={["[writing-mode:vertical-rl]", "text-[10px]", "tracking-[0.3em]", "text-(--muted-foreground)"]}
+        class={[
+          "[writing-mode:vertical-rl]",
+          "text-[10px]",
+          "tracking-[0.3em]",
+          "text-(--muted-foreground)",
+        ]}
       >
         中央过道
       </span>
     </div>
     {#each rows as seat (seat.row)}
       <span
-        class={["absolute", "left-[3%]", "-translate-y-1/2", "text-[11px]", "text-(--muted-foreground)"]}
-        style:top={`${projectSeatToPlan(seat).top}%`}
-        >{seat.row}排</span
+        class={[
+          "absolute",
+          "left-[3%]",
+          "-translate-y-1/2",
+          "text-[11px]",
+          "text-(--muted-foreground)",
+        ]}
+        style:top={`${projectSeatToPlan(seat).top}%`}>{seat.row}排</span
       >
     {/each}
     {#each props.seats as seat (seat.id)}
@@ -97,7 +137,27 @@
       {@const position = projectSeatToPlan(seat)}
       <button
         type="button"
-        class={["absolute", "-translate-x-1/2", "-translate-y-1/2", "w-[4.25%]", "h-[4.25%]", "rounded-t-[7px]", "rounded-b-[3px]", "text-[11px]", "font-semibold", "cursor-pointer", "[font-variant-numeric:tabular-nums]", "disabled:cursor-not-allowed", "enabled:hover:outline-2", "enabled:hover:outline-(--ring)", "enabled:hover:outline-offset-2", "focus-visible:outline-2", "focus-visible:outline-(--foreground)", "focus-visible:outline-offset-3", ...SEAT_STATE_CLASS[state]]}
+        class={[
+          "absolute",
+          "-translate-x-1/2",
+          "-translate-y-1/2",
+          "w-[4.25%]",
+          "h-[4.25%]",
+          "rounded-t-[7px]",
+          "rounded-b-[3px]",
+          "text-[11px]",
+          "font-semibold",
+          "cursor-pointer",
+          "[font-variant-numeric:tabular-nums]",
+          "disabled:cursor-not-allowed",
+          "enabled:hover:outline-2",
+          "enabled:hover:outline-(--ring)",
+          "enabled:hover:outline-offset-2",
+          "focus-visible:outline-2",
+          "focus-visible:outline-(--foreground)",
+          "focus-visible:outline-offset-3",
+          ...SEAT_STATE_CLASS[state],
+        ]}
         data-seat-id={seat.id}
         data-world-x={seat.x}
         data-world-y={seat.y}
@@ -116,7 +176,14 @@
       >
     {/each}
     <p
-      class={["absolute", "bottom-[1%]", "w-full", "text-center", "text-[11px]", "text-(--muted-foreground)"]}
+      class={[
+        "absolute",
+        "bottom-[1%]",
+        "w-full",
+        "text-center",
+        "text-[11px]",
+        "text-(--muted-foreground)",
+      ]}
     >
       入口 / 后排
     </p>

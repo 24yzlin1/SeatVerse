@@ -186,7 +186,19 @@
   </Item.Root>
 </div>
 <section
-  class={["sticky", "bottom-0", "z-9", "h-14", "px-6", "flex", "items-center", "justify-end", "gap-2", "bg-background/80", "backdrop-blur-xs"]}
+  class={[
+    "sticky",
+    "bottom-0",
+    "z-9",
+    "h-14",
+    "px-6",
+    "flex",
+    "items-center",
+    "justify-end",
+    "gap-2",
+    "bg-background/80",
+    "backdrop-blur-xs",
+  ]}
   aria-label="电子票操作"
 >
   <Button

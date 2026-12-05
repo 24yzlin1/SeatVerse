@@ -4,10 +4,15 @@ import { after, before, test } from "node:test";
 import { URL } from "node:url";
 import { createServer } from "vite";
 
-const sample = JSON.parse(await readFile(
-  new URL("../../docs/contracts/samples/booking-create.ok.json", import.meta.url),
-  "utf8",
-));
+const sample = JSON.parse(
+  await readFile(
+    new URL(
+      "../../docs/contracts/samples/booking-create.ok.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
 const now = Date.parse("2026-12-04T00:00:00+08:00");
 let server;
 let submitBooking;
@@ -16,8 +21,12 @@ let ApiError;
 
 before(async () => {
   server = await createServer({ server: { middlewareMode: true, ws: false } });
-  ({ submitBooking } = await server.ssrLoadModule("/src/common/api/seatMap.ts"));
-  ({ SeatMapSession } = await server.ssrLoadModule("/src/common/api/seatMapSession.ts"));
+  ({ submitBooking } = await server.ssrLoadModule(
+    "/src/common/api/seatMap.ts",
+  ));
+  ({ SeatMapSession } = await server.ssrLoadModule(
+    "/src/common/api/seatMapSession.ts",
+  ));
   ({ ApiError } = await server.ssrLoadModule("/src/common/api/types.ts"));
 });
 
@@ -27,12 +36,22 @@ after(async () => {
 
 test("submits one POST and accepts distinct single-seat receipts in any order", async (context) => {
   const [first, second] = sample.payload.items;
-  const request = context.mock.method(globalThis, "fetch", async (url, options) => {
-    assert.equal(url, "/api/bookings");
-    assert.equal(options.method, "POST");
-    assert.deepEqual(JSON.parse(options.body), { eventId: 2, seatIds: [1, 2] });
-    return globalThis.Response.json({ ...sample, payload: { items: [second, first] } });
-  });
+  const request = context.mock.method(
+    globalThis,
+    "fetch",
+    async (url, options) => {
+      assert.equal(url, "/api/bookings");
+      assert.equal(options.method, "POST");
+      assert.deepEqual(JSON.parse(options.body), {
+        eventId: 2,
+        seatIds: [1, 2],
+      });
+      return globalThis.Response.json({
+        ...sample,
+        payload: { items: [second, first] },
+      });
+    },
+  );
 
   assert.deepEqual(await submitBooking(2, [1, 2]), [second, first]);
   assert.equal(request.mock.callCount(), 1);
@@ -75,7 +94,9 @@ function seatMap(eventId, statuses = ["available", "available"]) {
 
 function deferred() {
   let resolve;
-  const promise = new Promise((done) => { resolve = done; });
+  const promise = new Promise((done) => {
+    resolve = done;
+  });
   return { promise, resolve };
 }
 
@@ -157,12 +178,17 @@ test("a conflict and a failed follow-up refresh share one notice", async () => {
       }
       return seatMap(eventId);
     },
-    submitBooking: async () => { throw new ApiError(409, "座位已被预约"); },
+    submitBooking: async () => {
+      throw new ApiError(409, "座位已被预约");
+    },
   });
   await session.open(2);
   session.toggle(1, now);
 
-  assert.match((await session.confirm(now)).notice, /座位已被预约.*库存查询失败/);
+  assert.match(
+    (await session.confirm(now)).notice,
+    /座位已被预约.*库存查询失败/,
+  );
   assert.equal(session.state.refreshError.notify, false);
   assert.match(session.disabledReason(now), /座位状态更新失败/);
 });
@@ -183,7 +209,10 @@ test("a successful booking carries a warning when the seat map cannot refresh", 
   await session.open(2);
   session.toggle(1, now);
 
-  assert.deepEqual(await session.confirm(now), { completed, refreshWarning: "库存查询失败" });
+  assert.deepEqual(await session.confirm(now), {
+    completed,
+    refreshWarning: "库存查询失败",
+  });
   assert.equal(session.state.refreshError.notify, false);
 });
 

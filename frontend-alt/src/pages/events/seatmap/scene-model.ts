@@ -20,7 +20,10 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { StaticSeat } from "@/common/api";
-import type { SeatPalette, SeatVisualState } from "@/common/utils/seatSelection";
+import type {
+  SeatPalette,
+  SeatVisualState,
+} from "@/common/utils/seatSelection";
 import { venueLayout as hall } from "./seat-layout";
 
 type XYZ = [number, number, number];

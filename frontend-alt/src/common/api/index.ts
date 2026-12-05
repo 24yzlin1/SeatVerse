@@ -34,17 +34,10 @@ export {
 } from "./messages";
 export { ApiError } from "./types";
 export type { ResponseEnvelope } from "./responseEnvelope";
-export {
-  loadSeatMap,
-  loadSeatStatistics,
-  submitBooking,
-} from "./seatMap";
+export { loadSeatMap, loadSeatStatistics, submitBooking } from "./seatMap";
 export { loadBookingPage, loadBookingWindow } from "./bookings";
 export type { BookingQuery } from "./bookings";
-export {
-  SeatMapSession,
-  seatMapBlockReason,
-} from "./seatMapSession";
+export { SeatMapSession, seatMapBlockReason } from "./seatMapSession";
 export type { SeatMapApi, SeatMapState } from "./seatMapSession";
 export type {
   AIChatMessage,

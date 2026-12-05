@@ -2,10 +2,7 @@
   import { untrack } from "svelte";
   import { push } from "svelte-spa-router";
   import { toast } from "svelte-sonner";
-  import {
-    RiCloseCircleLine,
-    RiLoader4Line,
-  } from "remixicon-svelte";
+  import { RiCloseCircleLine, RiLoader4Line } from "remixicon-svelte";
 
   import { Badge } from "$lib/components/ui/badge";
   import { Button } from "$lib/components/ui/button";
