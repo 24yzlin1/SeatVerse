@@ -4,6 +4,7 @@
     RiCalendarEventLine,
     RiFileList2Line,
     RiQrScan2Line,
+    RiTrophyLine,
   } from "remixicon-svelte";
 
   import * as Empty from "$lib/components/ui/empty";
@@ -31,6 +32,12 @@
       description:
         "扫一下观众票上的码就完成签到。一张票只能用一次，重复扫码会告诉你第一次是什么时候核的。",
       icon: RiQrScan2Line,
+    },
+    lottery: {
+      title: "活动抽奖",
+      description:
+        "面向本场已预约的观众抽奖，按人去重，一人一个名额。配置奖项后开奖，中奖名单会留在这里。",
+      icon: RiTrophyLine,
     },
   };
 </script>

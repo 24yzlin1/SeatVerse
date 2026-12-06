@@ -37,6 +37,7 @@
   import TicketByCode from "@/pages/tickets/TicketByCode.svelte";
   import OrganizerEvents from "@/pages/organizer/Events.svelte";
   import OrganizerBookings from "@/pages/organizer/Bookings.svelte";
+  import OrganizerLottery from "@/pages/organizer/Lottery.svelte";
   import Verify from "@/pages/organizer/Verify.svelte";
 
   let isShowMenu = $state(false);
@@ -142,6 +143,10 @@
       "/organizer/events": wrapRequireAuthorize(OrganizerEvents, ["organizer"]),
       "/organizer/events/:id/bookings": wrapRequireAuthorize(
         OrganizerBookings,
+        ["organizer"],
+      ),
+      "/organizer/events/:id/lottery": wrapRequireAuthorize(
+        OrganizerLottery,
         ["organizer"],
       ),
       "/organizer/verify": wrapRequireAuthorize(Verify, ["organizer"]),

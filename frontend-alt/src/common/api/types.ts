@@ -79,7 +79,7 @@ export interface SeatBrief {
   row: number;
   /** Seat number within the row, >= 1 */
   number: number;
-  /** Display label, always `Row {row} Seat {number}` */
+  /** Display label, always `{row}排{number}号` */
   label: string;
   seatType: SeatType;
 }
@@ -208,6 +208,44 @@ export interface EventRatingSummary {
 // Request body of PUT /events/{id}/rating; the backend only accepts 1-5.
 export interface RateEventPayload {
   score: number;
+}
+
+// ===== Event lottery (P2 B5, backend: app/scope/lotteries.py) =====
+
+// `open`: configured but not drawn; `drawn`: winners are final (no reset in P2).
+export type LotteryStatus = "open" | "drawn";
+
+// One winner of a drawn lottery; `seatLabel` is null once the winning booking
+// is cancelled. Public payloads never include email, ticket code or booking id.
+export interface LotteryWinner {
+  userId: number;
+  userName: string;
+  seatLabel: string | null;
+  /** ISO 8601 */
+  drawnAt: string;
+}
+
+// Response of GET/PUT /events/{id}/lottery and POST .../lottery/draw.
+// `eligibleCount` is only filled for the owning organizer, otherwise null.
+export interface EventLottery {
+  id: number;
+  eventId: number;
+  title: string;
+  prize: string;
+  winnersCount: number;
+  status: LotteryStatus;
+  /** ISO 8601 */
+  createdAt: string;
+  drawnAt: string | null;
+  eligibleCount: number | null;
+  winners: LotteryWinner[];
+}
+
+// Request body of PUT /events/{id}/lottery.
+export interface SaveLotteryPayload {
+  title: string;
+  prize: string;
+  winnersCount: number;
 }
 
 // ===== Pagination (api.md §2) =====
