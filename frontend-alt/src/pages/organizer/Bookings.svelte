@@ -14,6 +14,7 @@
   import type { Page, RosterEntry } from "@/common/api";
   import { BOOKING_STATUS_LABEL } from "@/common/utils/groupBookings";
   import { formatDateTime } from "@/common/utils/datetime";
+  import { seatLabel } from "@/common/utils/labels";
 
   const { params }: { params: Record<string, string> } = $props();
 
@@ -185,7 +186,9 @@
                 {rosterEntry.user.name}
               </Item.Title>
               <Item.Description class={["line-clamp-1"]}>
-                {rosterEntry.seats.map((seat) => seat.label).join("、")} · 预约于
+                {rosterEntry.seats
+                  .map((seat) => seatLabel(seat.row, seat.number))
+                  .join("、")} · 预约于
                 {formatDateTime(rosterEntry.createdAt)}
               </Item.Description>
               <div class={["flex", "gap-2"]}>

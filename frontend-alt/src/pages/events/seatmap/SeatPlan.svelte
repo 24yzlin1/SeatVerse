@@ -5,6 +5,7 @@
     seatVisualState,
   } from "@/common/utils/seatSelection";
   import type { SeatVisualState } from "@/common/utils/seatSelection";
+  import { seatLabel } from "@/common/utils/labels";
   import type { SeatSceneProps } from "./types";
 
   const props: SeatSceneProps = $props();
@@ -164,9 +165,9 @@
         data-world-z={seat.z}
         style:left={`${position.left}%`}
         style:top={`${position.top}%`}
-        aria-label={`${seat.label}，${SEAT_VISUAL_LABEL[state]}`}
+        aria-label={`${seatLabel(seat.row, seat.number)}，${SEAT_VISUAL_LABEL[state]}`}
         aria-pressed={state === "selected"}
-        title={`${seat.label} · ${SEAT_VISUAL_LABEL[state]}`}
+        title={`${seatLabel(seat.row, seat.number)} · ${SEAT_VISUAL_LABEL[state]}`}
         disabled={props.disabled || state === "sold" || state === "unavailable"}
         onclick={() => props.onSeatToggle(seat.id)}
         onpointerenter={() => props.onSeatHover?.(seat.id)}
