@@ -1,0 +1,5 @@
+{
+  "code": 409,
+  "message": "The lottery has already been drawn",
+  "payload": null
+}
