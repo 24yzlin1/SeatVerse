@@ -1,0 +1,16 @@
+{
+  "code": 200,
+  "message": "ok",
+  "payload": {
+    "id": 4,
+    "eventId": 2,
+    "title": "现场抽奖",
+    "prize": "定制帆布袋 × 2",
+    "winnersCount": 2,
+    "status": "open",
+    "createdAt": "2026-12-03T10:00:00+08:00",
+    "drawnAt": null,
+    "eligibleCount": null,
+    "winners": []
+  }
+}

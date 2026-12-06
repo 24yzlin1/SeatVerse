@@ -22,6 +22,7 @@ from app.scope.venues import router as venues_router
 from app.repos.database import run_migrations
 from app.scope.ratings import router as ratings_router
 from app.scope.comments import router as comments_router
+from app.scope.lotteries import router as lotteries_router
 from app.scope.ai import router as ai_router
 
 # Uploaded images are content-unique (random name per upload), so they can be
@@ -86,6 +87,7 @@ api_router.include_router(tickets_router, tags=["tickets"])
 app.include_router(api_router)
 api_router.include_router(ratings_router, tags=["ratings"])
 api_router.include_router(comments_router, tags=["comments"])
+api_router.include_router(lotteries_router, tags=["lotteries"])
 api_router.include_router(ai_router, tags=["ai"])
 api_router.include_router(uploads_router, tags=["uploads"])
 

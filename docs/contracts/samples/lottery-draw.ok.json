@@ -1,0 +1,29 @@
+{
+  "code": 200,
+  "message": "ok",
+  "payload": {
+    "id": 4,
+    "eventId": 2,
+    "title": "现场抽奖",
+    "prize": "定制帆布袋 × 2",
+    "winnersCount": 2,
+    "status": "drawn",
+    "createdAt": "2026-12-03T10:00:00+08:00",
+    "drawnAt": "2026-12-20T20:30:00+08:00",
+    "eligibleCount": 12,
+    "winners": [
+      {
+        "userId": 12,
+        "userName": "周予安",
+        "seatLabel": "3排5号",
+        "drawnAt": "2026-12-20T20:30:00+08:00"
+      },
+      {
+        "userId": 9,
+        "userName": "陈默",
+        "seatLabel": "7排2号",
+        "drawnAt": "2026-12-20T20:30:00+08:00"
+      }
+    ]
+  }
+}

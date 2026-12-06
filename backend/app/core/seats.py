@@ -51,7 +51,7 @@ def seat_map(event_id: int) -> SeatMapPayload:
             id=row.id,
             row=row.row_number,
             number=row.seat_number,
-            label=f"Row {row.row_number} Seat {row.seat_number}",
+            label=f"{row.row_number}排{row.seat_number}号",
             seatType=row.seat_type,
             x=row.x,
             y=row.y,

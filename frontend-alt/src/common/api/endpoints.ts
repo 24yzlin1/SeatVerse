@@ -46,6 +46,11 @@ export const endpoints = {
   // One path serves both the rating summary and submitting a score.
   eventRating: (id: string | number) =>
     `/events/${encodePathSegment(id)}/rating`,
+  // Organizer lottery: GET/PUT share one path; drawing is a POST sub-path.
+  eventLottery: (id: string | number) =>
+    `/events/${encodePathSegment(id)}/lottery`,
+  eventLotteryDraw: (id: string | number) =>
+    `/events/${encodePathSegment(id)}/lottery/draw`,
   bookingsMe: () => "/bookings/me",
   bookingsSearch: () => "/bookings/search",
   bookingCancel: (id: string | number) =>

@@ -3,11 +3,9 @@
   import { push } from "svelte-spa-router";
   import { toast } from "svelte-sonner";
   import {
-    RiArrowLeftLine,
     RiLoader4Line,
     RiRobot2Line,
     RiSendPlane2Line,
-    RiSendPlaneLine,
   } from "remixicon-svelte";
 
   import * as Avatar from "$lib/components/ui/avatar";

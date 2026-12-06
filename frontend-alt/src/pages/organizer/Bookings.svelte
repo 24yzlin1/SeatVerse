@@ -1,9 +1,12 @@
 <script lang="ts">
   import { toast } from "svelte-sonner";
-  import { RiGroupLine } from "remixicon-svelte";
+  import { push } from "svelte-spa-router";
+  import { RiGroupLine, RiTrophyLine } from "remixicon-svelte";
 
   import { Badge } from "$lib/components/ui/badge";
+  import { Button } from "$lib/components/ui/button";
   import * as Item from "$lib/components/ui/item";
+  import { Skeleton } from "$lib/components/ui/skeleton";
   import * as Tabs from "$lib/components/ui/tabs";
 
   import Error from "@/common/Error.svelte";
@@ -165,7 +168,7 @@
         "backdrop-blur-xs",
       ]}
     >
-      <div class={["grow", "overflow-x-scroll", "overflow-y-hidden"]}>
+      <div class={["min-w-0", "grow", "overflow-x-auto", "overflow-y-hidden"]}>
         <Tabs.Root bind:value={rosterStatusFilter} class={["w-full"]}>
           <Tabs.List>
             {#each rosterStatusFilters as option (option.value)}
@@ -176,8 +179,26 @@
           </Tabs.List>
         </Tabs.Root>
       </div>
+      <Button
+        size="icon"
+        variant="secondary"
+        aria-label="活动抽奖"
+        title="活动抽奖"
+        onclick={() => push(`/organizer/events/${eventId}/lottery`)}
+      >
+        <RiTrophyLine />
+      </Button>
+    </div>
+
+    <!-- The roster must live outside the sticky tab bar: nesting it in the
+    `h-14` header squeezed the tabs and made "已核验 / 已取消" unreachable. -->
+    <div class={["flex", "flex-col", "px-2"]}>
       {#if !loaded}
-        <!-- TODO: show a skeleton placeholder while the event roster is loading. -->
+        <div class={["flex", "flex-col", "gap-3", "px-4", "py-2"]}>
+          <Skeleton class={["h-14", "w-full"]} />
+          <Skeleton class={["h-14", "w-full"]} />
+          <Skeleton class={["h-14", "w-full"]} />
+        </div>
       {:else}
         {#each rosterEntries as rosterEntry (rosterEntry.id)}
           <Item.Root>

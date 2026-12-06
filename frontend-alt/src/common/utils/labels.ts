@@ -6,7 +6,11 @@
 // common/utils/groupBookings.ts so there is only one copy. The "in progress"
 // / "ended" / "finished" states from §2.7 are display-only and never written
 // back to the API.
-import type { EventStatus, TicketStatus } from "@/common/api/types";
+import type {
+  EventStatus,
+  LotteryStatus,
+  TicketStatus,
+} from "@/common/api/types";
 
 export const EVENT_STATUS_LABEL: Record<EventStatus, string> = {
   draft: "草稿",
@@ -19,6 +23,12 @@ export const TICKET_STATUS_LABEL: Record<TicketStatus, string> = {
   reserved: "待核验",
   cancelled: "已失效",
   used: "已核验",
+};
+
+// P2 organizer lottery status; single definition point like the labels above.
+export const LOTTERY_STATUS_LABEL: Record<LotteryStatus, string> = {
+  open: "未开奖",
+  drawn: "已开奖",
 };
 
 // EventDisplayStatus from enums.md §2.7; display only.
