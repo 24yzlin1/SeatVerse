@@ -16,6 +16,7 @@
   import { authentication } from "@/common/stores/authentication.svelte";
   import { loadBookingWindow } from "@/common/api";
   import { BOOKING_STATUS_LABEL } from "@/common/utils/groupBookings";
+  import { seatLabel } from "@/common/utils/labels";
 
   let error = $state("");
 
@@ -179,7 +180,9 @@
               {BOOKING_STATUS_LABEL[booking.status]}
             </Badge>
             <Item.Description class={["line-clamp-1"]}>
-              {booking.seats.map((seat) => seat.label).join("、")}
+              {booking.seats
+                .map((seat) => seatLabel(seat.row, seat.number))
+                .join("、")}
             </Item.Description>
           </div>
         </Item.Content>

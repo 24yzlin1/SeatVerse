@@ -9,6 +9,7 @@ import type {
   SelectedSeatIds,
 } from "./types";
 import { bookingBlockReason } from "@/common/utils/eventAvailability";
+import { seatLabel } from "@/common/utils/labels";
 import {
   clearSelection,
   filterSelection,
@@ -221,7 +222,7 @@ export class SeatMapSession {
     }
     this.update({
       selected: toggleSeatSelection(selected, id, data.seats, data.seatStates),
-      feedback: `${seat.label}${selected.has(id) ? "已取消选择" : "已选中"}`,
+      feedback: `${seatLabel(seat.row, seat.number)}${selected.has(id) ? "已取消选择" : "已选中"}`,
       completed: null,
     });
   }

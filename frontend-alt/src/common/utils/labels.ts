@@ -55,6 +55,12 @@ export const EVENT_SHORT_STATUS_LABEL: Record<EventDisplayStatus, string> = {
   cancelled: "已取消",
 };
 
+// Seat text is composed from the coordinates so the UI stays Chinese; the
+// backend `label` field ("Row 2 Seat 3") must never be rendered directly.
+export function seatLabel(row: number, number: number): string {
+  return `${row}排 ${number}号`;
+}
+
 // Derive the display status using the §2.7 precedence order:
 // cancelled → ended → stopped → ongoing → published → draft.
 export function deriveEventDisplayStatus(

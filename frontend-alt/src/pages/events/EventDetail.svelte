@@ -39,6 +39,7 @@
   import {
     deriveEventDisplayStatus,
     EVENT_SHORT_STATUS_LABEL,
+    seatLabel,
   } from "@/common/utils/labels";
   import { formatDateTime } from "@/common/utils/datetime";
 
@@ -381,7 +382,9 @@
           >
             <Item.Content class={["overflow-hidden"]}>
               <Item.Title class={["line-clamp-1"]}>
-                {booking.seats.map((seat) => seat.label).join("、")}
+                {booking.seats
+                  .map((seat) => seatLabel(seat.row, seat.number))
+                  .join("、")}
               </Item.Title>
               <div class={["flex", "gap-2"]}>
                 <Badge

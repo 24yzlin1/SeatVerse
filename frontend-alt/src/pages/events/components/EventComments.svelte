@@ -142,7 +142,6 @@
 
   let draft = $state("");
   let score = $state(0);
-  let starOpen = $state(false);
   let submitting = $state(false);
 
   function onKeydown(event: KeyboardEvent): void {
@@ -278,7 +277,7 @@
   ]}
 >
   <!-- Optional 1-5 stars picked from a popover; sent with the comment. -->
-  <DropdownMenu.Root bind:open={starOpen}>
+  <DropdownMenu.Root>
     <DropdownMenu.Trigger>
       {#snippet child({ props })}
         <Button
@@ -321,12 +320,8 @@
         <div class={["px-3", "py-2", "h-9", "flex", "justify-center"]}>
           <Slider bind:value={score} type="single" step={1} min={0} max={5} />
         </div>
-        <DropdownMenu.Item
-          variant="destructive"
-          onclick={() => {
-            score = 0;
-            starOpen = false;
-          }}><RiDeleteBinLine />清空</DropdownMenu.Item
+        <DropdownMenu.Item variant="destructive" onclick={() => (score = 0)}
+          ><RiDeleteBinLine />清空</DropdownMenu.Item
         >
       </DropdownMenu.Group>
     </DropdownMenu.Content>

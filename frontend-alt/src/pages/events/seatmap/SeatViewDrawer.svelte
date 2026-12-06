@@ -2,6 +2,7 @@
   import * as Drawer from "$lib/components/ui/drawer";
 
   import SeatViewScene from "./SeatViewScene.svelte";
+  import { seatLabel } from "@/common/utils/labels";
   import type { StaticSeat } from "@/common/api";
 
   // Shared seat perspective drawer; the 3D scene stays unmounted until a
@@ -22,7 +23,7 @@
 <Drawer.Root bind:open>
   <Drawer.Content class={["h-[85vh]", "px-8", "flex", "flex-col"]}>
     <Drawer.Title class={["px-4", "py-8", "shrink-0"]}>
-      {focusSeat?.label ?? ""} 视角
+      {focusSeat ? seatLabel(focusSeat.row, focusSeat.number) : ""} 视角
     </Drawer.Title>
     {#if focusSeat}
       <div class={["grow", "min-h-0", "px-4"]}>

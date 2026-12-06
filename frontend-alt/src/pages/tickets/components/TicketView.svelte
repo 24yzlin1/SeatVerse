@@ -21,6 +21,7 @@
   import type { Ticket } from "@/common/api";
   import { formatDateTime } from "@/common/utils/datetime";
   import { BOOKING_STATUS_LABEL } from "@/common/utils/groupBookings";
+  import { seatLabel } from "@/common/utils/labels";
 
   const {
     ticket,
@@ -89,7 +90,9 @@
       </Item.Media>
       <Item.Content>
         <Item.Title>
-          {ticket.seats.map((seat) => seat.label).join("、")}
+          {ticket.seats
+            .map((seat) => seatLabel(seat.row, seat.number))
+            .join("、")}
         </Item.Title>
       </Item.Content>
     </Item.Root>
