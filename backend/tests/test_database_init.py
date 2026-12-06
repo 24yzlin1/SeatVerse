@@ -1,4 +1,4 @@
-"""用例 1：空库从 migrate + seed 初始化后，数据量与 12 张表完整（含迁移注册表）。"""
+"""用例 1：空库从 migrate + seed 初始化后，数据量与 14 张表完整（含迁移注册表）。"""
 
 import sqlite3
 from datetime import datetime
@@ -18,6 +18,8 @@ EXPECTED_TABLES = {
     "event_ratings",
     "ai_interactions",
     "event_comments",
+    "event_lotteries",
+    "lottery_winners",
     "schema_migrations",
 }
 
