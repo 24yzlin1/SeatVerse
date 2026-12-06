@@ -233,7 +233,7 @@ def _seat_briefs(
                 id=seat.seat_id,
                 row=seat.row_number,
                 number=seat.seat_number,
-                label=f"Row {seat.row_number} Seat {seat.seat_number}",
+                label=f"{seat.row_number}排{seat.seat_number}号",
                 seatType=seat.seat_type,
             )
         )

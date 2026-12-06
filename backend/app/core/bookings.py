@@ -190,7 +190,7 @@ def _to_public(
                 id=row.seat_id,
                 row=row.row_number,
                 number=row.seat_number,
-                label=f"Row {row.row_number} Seat {row.seat_number}",
+                label=f"{row.row_number}排{row.seat_number}号",
                 seatType=row.seat_type,
             )
             for row in booking_seats
