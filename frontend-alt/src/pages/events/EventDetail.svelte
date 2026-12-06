@@ -21,6 +21,7 @@
 
   import Error from "@/common/Error.svelte";
   import VisualCard from "@/common/VisualCard.svelte";
+  import EventComments from "@/pages/events/components/EventComments.svelte";
   import SeatBooking from "@/pages/events/components/SeatBooking.svelte";
   import SeatViewDrawer from "@/pages/events/seatmap/SeatViewDrawer.svelte";
   import { loadSeatMap, loadSeatStatistics } from "@/common/api";
@@ -78,6 +79,10 @@
     $state(null);
 
   let selectedOption = $state("0");
+  // Measured chrome above the comments list (intro card + sticky tab bar); the
+  // comments tab fills the rest of the viewport like the assistant page.
+  let introHeight = $state(0);
+  let tabBarHeight = $state(0);
 
   // Seat perspective preview for bookings. Booking seats carry no
   // coordinates, so the aggregate seat map is fetched once per event and
@@ -298,6 +303,7 @@
 {:else}
   {@render introduction()}
   <div
+    bind:clientHeight={tabBarHeight}
     class={[
       "z-9",
       "sticky",
@@ -314,7 +320,7 @@
     <div class={["grow", "overflow-x-scroll", "overflow-y-hidden"]}>
       <Tabs.Root bind:value={selectedOption} class={["w-full"]}>
         <Tabs.List>
-          {@const tabOptions = ["详情", "我的预约", "立即选座"]}
+          {@const tabOptions = ["详情", "我的预约", "评论", "立即选座"]}
           {#each tabOptions as x, i (x)}
             <Tabs.Trigger value={i.toString()}>{x}</Tabs.Trigger>
           {/each}
@@ -435,12 +441,15 @@
     </div>
   {/if}
   {#if selectedOption === "2"}
+    <EventComments {eventId} chromeHeight={introHeight + tabBarHeight} />
+  {/if}
+  {#if selectedOption === "3"}
     <SeatBooking {eventId} />
   {/if}
 {/if}
 
 {#snippet introduction()}
-  <div class={["pt-4", "px-6"]}>
+  <div class={["pt-4", "px-6"]} bind:clientHeight={introHeight}>
     <Item.Root variant="muted" class={["flex-nowrap", "overflow-hidden"]}>
       <Item.Media variant="image">
         <Avatar.Root size="lg">

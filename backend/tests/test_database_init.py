@@ -1,4 +1,4 @@
-"""用例 1：空库从 migrate + seed 初始化后，数据量与 9 张表完整。"""
+"""用例 1：空库从 migrate + seed 初始化后，数据量与 10 张表完整。"""
 
 import sqlite3
 from pathlib import Path
@@ -13,6 +13,7 @@ EXPECTED_TABLES = {
     "booking_seats",
     "tickets",
     "event_ratings",
+    "event_comments",
 }
 
 

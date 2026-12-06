@@ -4,7 +4,7 @@ from app.core.ratings import (
     rate_event as rate_event_core,
 )
 from app.scope.common import ok
-from app.scope.authentication import require_identity
+from app.scope.authentication import optional_identity, require_identity
 from app.types.authentication import Identity
 from app.types.common import ResponsePayload
 from app.types.ratings import EventRatingSummary, RateEventRequest
@@ -15,7 +15,7 @@ router = APIRouter(prefix="/events", tags=["ratings"])
 @router.get("/{event_id}/rating")
 def get_rating(
     event_id: int,
-    identity: Identity = Depends(require_identity),
+    identity: Identity | None = Depends(optional_identity),
 ) -> ResponsePayload[EventRatingSummary]:
     if event_id < 1:
         from app.core.common import AppError

@@ -25,6 +25,7 @@ export const endpoints = {
   eventSeatStatistics: (id: string | number) =>
     `/events/${encodePathSegment(id)}/seat-statistics`,
   venueSeats: (id: string | number) => `/venues/${encodePathSegment(id)}/seats`,
+  venues: () => "/venues",
   bookingsCreate: () => "/bookings",
   events: () => "/events",
   eventCreate: () => "/events",
@@ -37,6 +38,14 @@ export const endpoints = {
     `/events/${encodePathSegment(id)}/roster-summary`,
   eventSeatMap: (id: string | number) =>
     `/events/${encodePathSegment(id)}/seat-map`,
+  // One path serves both the discussion list and publishing a new comment.
+  eventComments: (id: string | number) =>
+    `/events/${encodePathSegment(id)}/comments`,
+  commentDelete: (id: string | number) =>
+    `/events/comments/${encodePathSegment(id)}`,
+  // One path serves both the rating summary and submitting a score.
+  eventRating: (id: string | number) =>
+    `/events/${encodePathSegment(id)}/rating`,
   bookingsMe: () => "/bookings/me",
   bookingsSearch: () => "/bookings/search",
   bookingCancel: (id: string | number) =>

@@ -58,6 +58,20 @@ def require_identity(
     return Identity(user_id=claims.user_id, role=claims.role)
 
 
+def optional_identity(
+    authorization: str | None = Header(default=None),
+) -> Identity | None:
+    """Public endpoints can still enrich the payload for signed-in callers."""
+    if authorization is None or not authorization.startswith("Bearer "):
+        return None
+    claims = parse_token(authorization[7:].strip())
+    if claims is None:
+        return None
+    if claims.role != "user" and claims.role != "organizer":
+        return None
+    return Identity(user_id=claims.user_id, role=claims.role)
+
+
 def require_role(role: UserRole) -> object:
     def dependency(identity: Identity = Depends(require_identity)) -> Identity:
         if identity.role != role:
