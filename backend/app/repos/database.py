@@ -2,6 +2,7 @@ import os
 import sqlite3
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 
 DatabaseConnection = sqlite3.Connection
@@ -9,6 +10,18 @@ _BACKEND_ROOT = Path(__file__).resolve().parents[2]
 _DEFAULT_DATABASE_PATH = _BACKEND_ROOT / ".db" / "data.db"
 _BUSY_TIMEOUT_MILLISECONDS = 15000
 _MIGRATIONS_DIRECTORY = Path(__file__).resolve().parent / "migrations"
+
+# Bootstrap DDL for the migration registry (P2 C1 / E-01). It lives in code
+# rather than a `.sql` file because it must exist before we can decide which
+# migration files are still pending. `filename` is the migration file's base
+# name (e.g. `000_schema.sql`) and doubles as the primary key, so a filename can
+# be recorded at most once; `applied_at` is an ISO 8601 UTC timestamp.
+_SCHEMA_MIGRATIONS_DDL = (
+    "CREATE TABLE IF NOT EXISTS schema_migrations ("
+    "filename TEXT PRIMARY KEY, "
+    "applied_at TEXT NOT NULL"
+    ")"
+)
 
 
 class UniqueConstraintViolationError(Exception):
@@ -147,11 +160,41 @@ def immediate_transaction(
         connection.execute("COMMIT")
 
 
+def _applied_migration_filenames(connection: DatabaseConnection) -> set[str]:
+    """Base names of migration files already recorded in `schema_migrations`."""
+    rows = fetch_all_rows(connection, "SELECT filename FROM schema_migrations")
+    return {read_text(row, "filename") for row in rows}
+
+
+def _record_migration(
+    connection: DatabaseConnection, filename: str, applied_at: str
+) -> None:
+    connection.execute(
+        "INSERT INTO schema_migrations (filename, applied_at) VALUES (?, ?)",
+        (filename, applied_at),
+    )
+
+
 def run_migrations() -> None:
     connection = get_connection()
     try:
+        # Bootstrap the registry first: it must exist before we can tell which
+        # migration files are still pending.
+        connection.execute(_SCHEMA_MIGRATIONS_DDL)
+        applied_filenames = _applied_migration_filenames(connection)
         for migration_path in sorted(_MIGRATIONS_DIRECTORY.glob("*.sql")):
+            filename = migration_path.name
+            if filename in applied_filenames:
+                continue
             connection.executescript(migration_path.read_text(encoding="utf-8"))
+            # The connection runs in autocommit mode, so each migration's script
+            # and its registry row commit individually (never inside one shared
+            # transaction across all migrations). A crash between the two leaves
+            # the file unregistered and it is simply re-applied next startup,
+            # which the idempotent `CREATE ... IF NOT EXISTS` scripts tolerate.
+            _record_migration(
+                connection, filename, datetime.now(timezone.utc).isoformat()
+            )
         # P2 columns are added here instead of in the CREATE TABLE bodies so
         # databases created by an older schema get upgraded on the next startup.
         ensure_column(connection, "users", "avatar_url", "TEXT NOT NULL DEFAULT ''")
