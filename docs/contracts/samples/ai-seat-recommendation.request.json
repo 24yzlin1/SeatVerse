@@ -1,0 +1,11 @@
+{
+  "eventId": 2,
+  "count": 2,
+  "preferences": {
+    "nearFront": true,
+    "aisle": false,
+    "together": true,
+    "avoidEdges": true
+  },
+  "note": "想看清舞台"
+}

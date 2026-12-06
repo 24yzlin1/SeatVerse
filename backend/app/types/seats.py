@@ -52,6 +52,20 @@ class EventSeatStateRow:
     status: EventSeatStatus
 
 
+@dataclass(frozen=True)
+class AvailableSeatRow:
+    """A currently available seat for one event, joined with its static layout.
+
+    Used by the AI seat recommendation to build contiguous blocks from real
+    inventory (see `app/core/seat_recommendation.py`).
+    """
+
+    seat_id: int
+    row_number: int
+    seat_number: int
+    seat_type: SeatType
+
+
 class SeatPublic(BaseModel):
     """Static seat response; fields align with the frontend `StaticSeat`."""
 

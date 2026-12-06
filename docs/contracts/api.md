@@ -1,7 +1,7 @@
 # SeatVerse · 接口契约（API）
 
 > 状态：已冻结 ｜ 负责人：A ｜ 日期：2026-11-08
-> 覆盖：通路前缀、统一响应信封、18 个接口的路径与归属、关键接口响应形态与样例；2026-11-21 补 E 的预约筛选与座位统计
+> 覆盖：通路前缀、统一响应信封、21 个接口的路径与归属、关键接口响应形态与样例；2026-11-21 补 E 的预约筛选与座位统计；2026-12-06 补 E 的文件上传（19）与 AI 选座推荐（29）、D 的 AI 助手对话（30）
 > 依据：02 号《后端开发规范》§三 / §八、04 号《开发路线图》§3.1—3.7、05 号《六人分工方案》接口分工
 
 ---
@@ -137,7 +137,7 @@ curl -s http://localhost:5173/api/   # 同上，证明代理原样转发生效
 
 ---
 
-## 3. 接口索引（18 个）
+## 3. 接口索引（21 个）
 
 表中"路由内 path"是后端 `@router` 里应写的值（**不含** `/api`）；最终挂载路径 = `/api` + 本列，由 `APIRouter(prefix="/api")` 统一加前缀。对外路径与最终挂载路径相同，不得出现第三种写法。
 
@@ -161,6 +161,11 @@ curl -s http://localhost:5173/api/   # 同上，证明代理原样转发生效
 | 16 | GET | `/api/events/{id}/bookings` | `/events/{id}/bookings` | 归属主办方 | F | 本场预约名单 |
 | 17 | POST | `/api/tickets/verify` | `/tickets/verify` | 主办方 | F | 请求体 `{ticketCode}`，返回 Ticket；重复核验 409 |
 | 18 | GET | `/api/events/{id}/seat-statistics` | `/events/{id}/seat-statistics` | 公开 | E | 本场座位聚合统计，见 [座位与预约契约](seats-bookings.md) |
+| 19 | POST | `/api/uploads` | `/uploads` | 登录 | E | 上传活动封面 / 标志 / 用户头像；见 §4.6 |
+| 29 | POST | `/api/ai/seat-recommendation` | `/ai/seat-recommendation` | 登录 | E | AI 按人数与偏好推荐一组真实可用连座；无连座 409、超限 429、未配置模型降级为规则，见 §4.5 |
+| 30 | POST | `/api/ai/chat` | `/ai/chat` | 登录 | D | 活动助手对话；未配置模型返回 503 |
+
+> 编号沿用《SeatVerse · P2 接口契约》的 19—30：本次登记已落地并冻结样例的 19（上传）、29、30；其余 20—28（头像、评分、讨论、抽奖）由 A 统一收口登记，避免两套编号。
 
 约定：
 
@@ -300,7 +305,89 @@ curl -s http://localhost:5173/api/   # 同上，证明代理原样转发生效
 
 **样例**：`samples/ticket.ok.json`。
 
-### 4.4 样例索引
+### 4.5 `POST /api/ai/seat-recommendation`（AI 选座推荐）
+
+按人数与偏好，从该活动**当前真实可用**座位中推荐一组同排连座。权限：登录（`401` 未登录）。
+
+**请求体**
+
+```json
+{
+  "eventId": 2,
+  "count": 2,
+  "preferences": { "nearFront": true, "aisle": false, "together": true, "avoidEdges": true },
+  "note": "想看清舞台"
+}
+```
+
+| 字段 | 类型 | 必填 | 默认 | 约束 |
+|---|---|---|---|---|
+| `eventId` | integer | 是 | — | 活动存在、状态为 `published` 且未结束 |
+| `count` | integer | 是 | — | 1—6，越界 `400` |
+| `preferences.nearFront` | boolean | 否 | `false` | `true` 偏前排 |
+| `preferences.aisle` | boolean | 否 | `false` | `true` 偏首列 / 末列 |
+| `preferences.together` | boolean | 否 | `true` | P2 恒按连座处理 |
+| `preferences.avoidEdges` | boolean | 否 | `true` | 避开最左 / 最右与无障碍座 |
+| `note` | string | 否 | — | 去首尾空白后 ≤ 100 字，超出 `400` |
+
+**响应 `payload`**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `seatIds` | integer[] | 长度等于 `count`，全部为当前可用座位，且同排连续 |
+| `seats` | `SeatBrief[]` | 与预约里内联的座位对象同构（`id`、`row`、`number`、`label`、`seatType`） |
+| `reason` | string | 一句中文推荐理由，≤ 80 字 |
+| `source` | `"llm" \| "rules"` | 模型参与排序为 `llm`，降级为 `rules`（`source` 仅供排查，前端不展示） |
+
+**规则**
+
+1. 先由后端规则引擎筛出“同排连续可用座位块”，再按偏好打分取 Top 3；模型只对候选块排序并写理由，不生成座位号。
+2. 模型未配置、超时或返回不合法时回退规则第一名，`source = "rules"`，仍返回 `200`。
+3. 推荐结果**不锁座、不建单**；用户确认时仍走 `POST /bookings` 的正常校验。
+4. 计入每日 AI 限额（默认 30 次/用户/天，与 `POST /ai/chat` 共用）。
+
+**错误**
+
+| code | 触发 | 前端动作 |
+|---|---|---|
+| `400` | `count` 越界、`note` 超长、`preferences` 类型/键非法 | 显示 `message` |
+| `401` | 未登录 | 清令牌并跳登录 |
+| `404` | 活动不存在 | 显示 `message` |
+| `409` | 活动不可预约 / 已结束，或没有满足人数的连座 | toast，不选中任何座位 |
+| `429` | 超过每日 AI 调用上限 | toast，不自动重试 |
+
+**样例**：成功 `samples/ai-seat-recommendation.ok.json`（`source = "llm"`）、规则降级 `samples/ai-seat-recommendation.degraded.ok.json`（`source = "rules"`）、无连座 `samples/ai-seat-recommendation.no-adjacent.error.json`（`409`）、超限 `samples/ai-seat-recommendation.limit.error.json`（`429`）；请求体样例 `samples/ai-seat-recommendation.request.json`。
+
+### 4.6 `POST /api/uploads`（图片上传）
+
+活动封面、活动标志、用户头像共用。权限：登录即可（不区分角色），`401` 未登录。
+
+**请求**：`multipart/form-data`，字段名固定 `file`。
+
+| 约束 | 值 |
+|---|---|
+| 允许类型 | `image/jpeg`、`image/png`、`image/webp`（`Content-Type` 参数如 `; charset=...` 会被忽略） |
+| 单文件大小 | ≤ 2 MiB（2 × 1024 × 1024 字节）；空文件 `400` |
+| 存储 | `backend/.db/uploads/<32 位 uuid hex>.<ext>`，扩展名由校验后的类型决定，**不使用原始文件名** |
+
+**响应 `payload`**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `url` | string | 形如 `/api/uploads/9f1c8a7b0c2d4e6f8a0b1c2d3e4f5a6b.png`，可直接作为 `<img src>`；前端不得自行拼接域名或再加 `/api` |
+
+**错误**
+
+| code | 触发 |
+|---|---|
+| `400` | 未选择文件、类型不符、空文件、超过 2 MiB |
+| `401` | 未登录 |
+
+**静态读取**：`GET /api/uploads/{filename}` **不走 JSON 信封**，命中返回 `200` + 正确的 `Content-Type`（`image/jpeg` / `image/png` / `image/webp`）与 `Cache-Control: public, max-age=31536000, immutable`（每次上传文件名唯一，可长缓存）；文件不存在返回 `404`；路径穿越被 `StaticFiles` 拦截，不会逃出上传目录。该接口公开可读，无需令牌。
+
+**样例**：成功 `samples/uploads.ok.json`；类型不符 `samples/uploads-invalid.error.json`（`400`）；未登录 `samples/uploads-unauthorized.error.json`（`401`）。
+
+### 4.7 样例索引
 
 | 文件 | 对应接口 | 说明 |
 |---|---|---|
@@ -309,6 +396,14 @@ curl -s http://localhost:5173/api/   # 同上，证明代理原样转发生效
 | `samples/booking-cancel.ok.json` | `POST /api/bookings/{id}/cancel` | 取消成功 |
 | `samples/ticket.ok.json` | `GET /api/bookings/{id}/ticket` | 与列表样例中 `id = 9001` 的预约对应 |
 | `samples/error.409.json` | 重复取消冲突 | 失败信封，`payload = null` |
+| `samples/uploads.ok.json` | `POST /api/uploads` | 上传成功，返回站内相对 `url` |
+| `samples/uploads-invalid.error.json` | `POST /api/uploads` | 类型不符，`400`，`payload = null` |
+| `samples/uploads-unauthorized.error.json` | `POST /api/uploads` | 未登录，`401`，`payload = null` |
+| `samples/ai-seat-recommendation.request.json` | `POST /api/ai/seat-recommendation` | 请求体样例（人数 + 偏好 + 备注） |
+| `samples/ai-seat-recommendation.ok.json` | `POST /api/ai/seat-recommendation` | 成功，模型排序 `source = "llm"` |
+| `samples/ai-seat-recommendation.degraded.ok.json` | `POST /api/ai/seat-recommendation` | 模型不可用，规则降级 `source = "rules"`（仍 200） |
+| `samples/ai-seat-recommendation.no-adjacent.error.json` | `POST /api/ai/seat-recommendation` | 无满足人数的连座，`409`，`payload = null` |
+| `samples/ai-seat-recommendation.limit.error.json` | `POST /api/ai/seat-recommendation` | 超过每日 AI 限额，`429`，`payload = null` |
 
 样例规则：
 
@@ -325,3 +420,5 @@ curl -s http://localhost:5173/api/   # 同上，证明代理原样转发生效
 |---|---|---|
 | 2026-11-05 | 定稿：通路前缀口径、统一响应信封、17 个接口索引 | A |
 | 2026-11-08 | 冻结：预约分页与字段、取消返回形态、电子票字段、样例索引；对齐 01—05：兜底文案不读 HTTP 状态、取消 409 不特化、分组与二维码内容口径澄清；补充：验证命令移除本机绝对路径，改用相对目录 | A |
+| 2026-12-06 | 新增 §4.5 `POST /api/ai/seat-recommendation`：请求/响应字段、`400/401/404/409/429` 与规则降级语义；索引登记 29、30；补 5 份联调样例 | E |
+| 2026-12-06 | 新增 §4.6 `POST /api/uploads` 与静态读取：类型/大小校验、生成文件名与存储位置、`Content-Type` 与长缓存策略、路径穿越拦截；索引登记 19；补 3 份样例 | E |

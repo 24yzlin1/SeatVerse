@@ -1,0 +1,5 @@
+{
+  "code": 409,
+  "message": "No adjacent seats are available for the requested party size",
+  "payload": null
+}

@@ -19,3 +19,7 @@ var/
 *.db
 *.db-wal
 *.db-shm
+
+# Uploaded images (written by POST /api/uploads, served from /api/uploads);
+# already covered by `.db/`, listed explicitly so the storage location is obvious.
+.db/uploads/

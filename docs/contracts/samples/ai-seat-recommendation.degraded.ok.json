@@ -1,0 +1,13 @@
+{
+  "code": 200,
+  "message": "ok",
+  "payload": {
+    "seatIds": [6, 7],
+    "seats": [
+      { "id": 6, "row": 1, "number": 6, "label": "Row 1 Seat 6", "seatType": "standard" },
+      { "id": 7, "row": 1, "number": 7, "label": "Row 1 Seat 7", "seatType": "standard" }
+    ],
+    "reason": "第1排 6—7号连座，靠近舞台、位于全场中部、避开边角。",
+    "source": "rules"
+  }
+}

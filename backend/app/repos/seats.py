@@ -19,6 +19,7 @@ from app.repos.database import (
     read_text,
 )
 from app.types.seats import (
+    AvailableSeatRow,
     EventSeatRow,
     EventSeatStateRow,
     EventSeatStatus,
@@ -90,6 +91,35 @@ def list_event_seats(event_id: int) -> list[EventSeatStateRow]:
         EventSeatStateRow(
             seat_id=read_integer(row, "seat_id"),
             status=_read_event_seat_status(read_text(row, "status")),
+        )
+        for row in rows
+    ]
+
+
+def list_available_seats(event_id: int) -> list[AvailableSeatRow]:
+    """Available seats of one event joined with their static layout.
+
+    This is the real inventory the AI seat recommendation builds contiguous
+    blocks from; only `status = 'available'` seats are returned.
+    """
+    connection = get_connection()
+    try:
+        rows = fetch_all_rows(
+            connection,
+            "SELECT s.id AS seat_id, s.row_number, s.seat_number, s.seat_type "
+            "FROM event_seats es JOIN seats s ON s.id = es.seat_id "
+            "WHERE es.event_id = ? AND es.status = 'available' "
+            "ORDER BY s.row_number, s.seat_number",
+            (event_id,),
+        )
+    finally:
+        connection.close()
+    return [
+        AvailableSeatRow(
+            seat_id=read_integer(row, "seat_id"),
+            row_number=read_integer(row, "row_number"),
+            seat_number=read_integer(row, "seat_number"),
+            seat_type=_read_seat_type(read_text(row, "seat_type")),
         )
         for row in rows
     ]
