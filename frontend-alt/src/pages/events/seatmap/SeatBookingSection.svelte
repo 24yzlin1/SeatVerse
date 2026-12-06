@@ -7,6 +7,7 @@
     RiEraserLine,
     RiLoader4Line,
     RiRobot2Line,
+    RiSparkling2Line,
   } from "remixicon-svelte";
 
   import * as Item from "$lib/components/ui/item";
@@ -35,20 +36,24 @@
     selectedSeatIds,
     refreshing,
     submitting,
+    recommending = false,
     selectionDisabled = false,
     confirmDisabled = false,
     onSeatToggle,
     onClear,
+    onRecommend,
     onConfirm,
   }: {
     data: SeatMapData;
     selectedSeatIds: SelectedSeatIds;
     refreshing: boolean;
     submitting: boolean;
+    recommending?: boolean;
     selectionDisabled?: boolean;
     confirmDisabled?: boolean;
     onSeatToggle: (seatId: SeatId) => void;
     onClear: () => void;
+    onRecommend: () => void;
     onConfirm: () => void;
   } = $props();
 
@@ -164,15 +169,21 @@ removes it from the selection. -->
   ]}
   aria-label="预约确认"
 >
-  <div class="flex items-center gap-2 shrink-0">
+  <div class={["flex", "items-center", "gap-2", "shrink-0"]}>
     <Button
       variant="secondary"
       size="icon"
-      aria-label="AI 助手"
-      title="AI 助手"
-      onclick={openAssistant}
+      aria-label="AI 推荐座位"
+      title="AI 推荐座位"
+      aria-busy={recommending}
+      disabled={recommending || submitting || refreshing || selectionDisabled}
+      onclick={onRecommend}
     >
-      <RiRobot2Line />
+      {#if recommending}
+        <RiLoader4Line class="animate-spin" />
+      {:else}
+        <RiSparkling2Line />
+      {/if}
     </Button>
     <Button
       variant={immersive ? "default" : "secondary"}

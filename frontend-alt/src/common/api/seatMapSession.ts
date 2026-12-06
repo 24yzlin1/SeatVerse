@@ -226,6 +226,24 @@ export class SeatMapSession {
     });
   }
 
+  /** Replace the current selection with a recommended block of seats. Seats
+   * that are no longer available are dropped; the returned count tells the
+   * caller whether the stale map swallowed the whole recommendation. */
+  selectSeats(ids: readonly SeatId[], feedback: string): number {
+    const { data, submitting, refreshing } = this.value;
+    if (!data || submitting || refreshing) {
+      return 0;
+    }
+    const next = new Set(
+      ids.filter((id) => data.seatStates.get(id) === "available"),
+    );
+    if (next.size === 0) {
+      return 0;
+    }
+    this.update({ selected: next, feedback, completed: null });
+    return next.size;
+  }
+
   clear(): void {
     if (this.value.submitting || this.value.refreshing) {
       return;

@@ -9,6 +9,11 @@
     seatMapBlockReason,
     submitBooking,
   } from "@/common/api";
+  import { ApiError, endpoints, request } from "@/common/api";
+  import type {
+    AISeatRecommendation,
+    AISeatRecommendationRequest,
+  } from "@/common/api";
   import SeatBookingSection from "@/pages/events/seatmap/SeatBookingSection.svelte";
 
   const { eventId }: { eventId: number } = $props();
@@ -20,7 +25,63 @@
   );
   let view = $state.raw(session.state);
   let now = $state(Date.now());
+  let recommending = $state(false);
   const disabledReason = $derived(seatMapBlockReason(view, now));
+
+  // Ask the backend for a contiguous block sized to the current selection
+  // (1 seat when nothing is picked yet) and mirror it into the local
+  // selection; booking still goes through the normal confirm flow.
+  async function recommendSeats(): Promise<void> {
+    if (!authentication.isLoggedIn) {
+      window.dispatchEvent(new CustomEvent("seatverse:login-requested"));
+      return;
+    }
+    if (recommending || view.submitting || view.refreshing) {
+      return;
+    }
+    const blockReason = disabledReason;
+    if (blockReason) {
+      toast.error(blockReason);
+      return;
+    }
+    const count = Math.min(6, Math.max(1, view.selected.size));
+    const currentEventId = eventId;
+    recommending = true;
+    try {
+      const body: AISeatRecommendationRequest = {
+        eventId: currentEventId,
+        count,
+      };
+      const result = await request<AISeatRecommendation>(
+        endpoints.aiSeatRecommendation(),
+        { method: "POST", body },
+      );
+      if (currentEventId !== eventId) {
+        return;
+      }
+      const applied = session.selectSeats(
+        result.seatIds,
+        result.reason.length > 0 ? result.reason : "已选中推荐座位",
+      );
+      if (applied === 0) {
+        toast.error("推荐座位刚刚被占用，请刷新座位图后再试");
+        return;
+      }
+      toast.success(
+        result.reason.length > 0
+          ? result.reason
+          : `已为你选中 ${applied} 个座位`,
+      );
+    } catch (recommendError: unknown) {
+      toast.error(
+        recommendError instanceof ApiError
+          ? recommendError.message
+          : "推荐暂时不可用，请稍后再试",
+      );
+    } finally {
+      recommending = false;
+    }
+  }
 
   async function confirmSeats() {
     if (!authentication.isLoggedIn) {
@@ -127,9 +188,13 @@
     selectedSeatIds={view.selected}
     refreshing={view.refreshing}
     submitting={view.submitting}
+    {recommending}
     selectionDisabled={Boolean(disabledReason)}
     onSeatToggle={(id) => session.toggle(id, now)}
     onClear={() => session.clear()}
+    onRecommend={() => {
+      void recommendSeats();
+    }}
     onConfirm={() => {
       void confirmSeats();
     }}
