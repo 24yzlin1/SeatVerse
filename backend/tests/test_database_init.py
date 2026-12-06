@@ -1,7 +1,10 @@
-"""用例 1：空库从 migrate + seed 初始化后，数据量与 10 张表完整。"""
+"""用例 1：空库从 migrate + seed 初始化后，数据量与 12 张表完整（含迁移注册表）。"""
 
 import sqlite3
+from datetime import datetime
 from pathlib import Path
+
+import pytest
 
 EXPECTED_TABLES = {
     "users",
@@ -15,7 +18,7 @@ EXPECTED_TABLES = {
     "event_ratings",
     "ai_interactions",
     "event_comments",
-
+    "schema_migrations",
 }
 
 
@@ -64,8 +67,10 @@ def test_empty_database_initialization(database_path: Path) -> None:
 
 
 def test_run_migrations_is_idempotent(database_path: Path) -> None:
-    """重复执行迁移不报错，且 P2 新列只补一次。"""
-    from app.repos.database import run_migrations
+    """重复执行迁移不报错；注册表与磁盘上的迁移文件一致且只登记一次。"""
+    from app.repos.database import _MIGRATIONS_DIRECTORY, run_migrations
+
+    expected_filenames = {path.name for path in _MIGRATIONS_DIRECTORY.glob("*.sql")}
 
     run_migrations()
     run_migrations()
@@ -91,5 +96,97 @@ def test_run_migrations_is_idempotent(database_path: Path) -> None:
         assert "cover_url" in event_columns
         assert "logo_url" in event_columns
         assert "event_ratings" in tables
+
+        # The registry mirrors the files on disk exactly, with one row per file
+        # even though `run_migrations` ran twice.
+        rows = connection.execute(
+            "SELECT filename, applied_at FROM schema_migrations"
+        ).fetchall()
+        registered = {str(row[0]) for row in rows}
+        assert registered == expected_filenames
+        assert len(rows) == len(expected_filenames)
+
+        for filename, applied_at in rows:
+            name = str(filename)
+            assert name.endswith(".sql"), name
+            assert name[:3].isdigit(), name
+            parsed = datetime.fromisoformat(str(applied_at))
+            assert parsed.tzinfo is not None, applied_at
+    finally:
+        connection.close()
+
+
+def test_run_migrations_registers_new_files_and_skips_applied(
+    database_path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """新迁移按文件名顺序执行并登记；已登记的文件即使内容变化也不再执行。"""
+    import app.repos.database as database
+
+    migrations = tmp_path / "migrations"
+    migrations.mkdir()
+    (migrations / "000_a.sql").write_text(
+        "CREATE TABLE IF NOT EXISTS m_a (id INTEGER PRIMARY KEY, note TEXT NOT NULL DEFAULT '');",
+        encoding="utf-8",
+    )
+    # Depends on the previous file: proves files run in filename order.
+    (migrations / "001_b.sql").write_text(
+        "INSERT INTO m_a (id, note) VALUES (1, 'from 001');",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(database, "_MIGRATIONS_DIRECTORY", migrations)
+
+    database.run_migrations()
+    first_count = _registry_row_count(database_path)
+    registered = _registered_filenames(database_path)
+    assert {"000_a.sql", "001_b.sql"} <= registered
+
+    connection = sqlite3.connect(database_path)
+    try:
+        table_names = {
+            str(row[0])
+            for row in connection.execute("SELECT name FROM sqlite_master")
+        }
+        notes = [str(row[0]) for row in connection.execute("SELECT note FROM m_a")]
+    finally:
+        connection.close()
+    assert "m_a" in table_names
+    assert notes == ["from 001"], "001_b must run after 000_a"
+
+    # Make the first migration destructive; a rerun must skip it entirely.
+    (migrations / "000_a.sql").write_text("DROP TABLE m_a;", encoding="utf-8")
+    database.run_migrations()
+
+    connection = sqlite3.connect(database_path)
+    try:
+        table_names = {
+            str(row[0])
+            for row in connection.execute("SELECT name FROM sqlite_master")
+        }
+    finally:
+        connection.close()
+
+    assert "m_a" in table_names, "an already-registered migration must not re-run"
+    assert _registry_row_count(database_path) == first_count
+
+
+def _registry_row_count(database_path: Path) -> int:
+    connection = sqlite3.connect(database_path)
+    try:
+        row = connection.execute(
+            "SELECT COUNT(*) FROM schema_migrations"
+        ).fetchone()
+        assert row is not None
+        return int(row[0])
+    finally:
+        connection.close()
+
+
+def _registered_filenames(database_path: Path) -> set[str]:
+    connection = sqlite3.connect(database_path)
+    try:
+        return {
+            str(row[0])
+            for row in connection.execute("SELECT filename FROM schema_migrations")
+        }
     finally:
         connection.close()
