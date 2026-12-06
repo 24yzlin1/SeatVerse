@@ -57,6 +57,25 @@ def _resolve_venue_id(requested_venue_id: int | None) -> int:
     return only_venue.id
 
 
+def _clean_upload_url(url: str) -> str:
+    """容错清洗前端传来的图片 URL"""
+    if not url:
+        return ""
+    url = url.strip()
+    # 如果前端传了完整域名，截取 /api/uploads/ 后面的部分
+    if "/api/uploads/" in url:
+        filename = url.split("/api/uploads/")[-1]
+        return f"/api/uploads/{filename}"
+    # 如果只是个文件名，补齐前缀
+    if not url.startswith("/api/uploads/"):
+        if len(url) > 300:
+            raise AppError(400, "Image URL is too long")
+        raise AppError(400, "Image URL must be a valid upload link")
+    if len(url) > 300:
+        raise AppError(400, "Image URL is too long")
+    return url
+
+
 def list_events(query: EventListQuery) -> PaginatedPayload[EventPublic]:
     offset = (query.page - 1) * query.page_size
     now_iso = datetime.now(timezone.utc).isoformat()
@@ -102,12 +121,9 @@ def create_event(
     cover_url: str,
     logo_url: str,
 ) -> EventPublic:
-    if cover_url:
-        if not cover_url.startswith("/api/uploads/") or len(cover_url) > 300:
-            raise AppError(400, "Invalid cover URL")
-    if logo_url:
-        if not logo_url.startswith("/api/uploads/") or len(logo_url) > 300:
-            raise AppError(400, "Invalid logo URL")
+    # 使用 _clean_upload_url 清洗数据，兼容各种前端传法
+    cleaned_cover = _clean_upload_url(cover_url)
+    cleaned_logo = _clean_upload_url(logo_url)
             
     venue_id = _resolve_venue_id(requested_venue_id)
     created_at = datetime.now(timezone.utc).isoformat()
@@ -120,8 +136,8 @@ def create_event(
         venue_id=venue_id,
         status="draft",
         created_at=created_at,
-        cover_url=cover_url,
-        logo_url=logo_url,
+        cover_url=cleaned_cover,
+        logo_url=cleaned_logo,
     )
     row = find_event_by_id(event_id)
     if row is None:
