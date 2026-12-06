@@ -16,10 +16,7 @@ class EventRatingSummary(BaseModel):
     average: float | None = Field(default=None, description="平均分，保留1位小数")
     count: int = Field(default=0, description="评分总人数")
     my_score: int | None = Field(default=None, alias="myScore", description="当前用户打的分数")
-    distribution: dict[int, int] = Field(
-        default_factory=dict,
-        description="各星级评分人数，key 为 1-5，未出现的星级表示没人选",
-    )
+    distribution: dict[int, int] = {}
 
 
 class RateEventRequest(BaseModel):

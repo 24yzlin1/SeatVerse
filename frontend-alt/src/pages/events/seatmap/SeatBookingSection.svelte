@@ -1,12 +1,10 @@
 <script lang="ts">
-  import { push } from "svelte-spa-router";
   import {
     RiBox3Line,
     RiCheckLine,
     RiCloseCircleLine,
     RiEraserLine,
     RiLoader4Line,
-    RiRobot2Line,
     RiSparkling2Line,
   } from "remixicon-svelte";
 
@@ -20,7 +18,6 @@
     SEAT_VISUAL_LABEL,
     seatVisualState,
   } from "@/common/utils/seatSelection";
-  import { authentication } from "@/common/stores/authentication.svelte";
   import type {
     SeatId,
     SeatMapData,
@@ -59,13 +56,8 @@
 
   // The route guard also protects the assistant page; prompt for a session
   // first so a signed-out tap never lands on the guard page unexpectedly.
-  function openAssistant(): void {
-    if (!authentication.isLoggedIn) {
-      window.dispatchEvent(new CustomEvent("seatverse:login-requested"));
-      return;
-    }
-    push(`/events/${data.event.id}/assistant`);
-  }
+  // (Kept for the AI assistant entry once B7 wires the button; currently the
+  // entry lives on the event detail page.)
 
   // Pure view state; switching modes never touches the shared selection.
   let immersive = $state(true);
