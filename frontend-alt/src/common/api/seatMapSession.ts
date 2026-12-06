@@ -157,6 +157,7 @@ export class SeatMapSession {
     initial: boolean,
     id = this.eventId,
     scope = this.context,
+    notifyRefreshError = !this.value.submitting,
   ): Promise<void> {
     const version = ++this.requestVersion;
     this.controller?.abort();
@@ -195,7 +196,7 @@ export class SeatMapSession {
           : {
               refreshError: {
                 message: message(error),
-                notify: !this.value.submitting,
+                notify: notifyRefreshError,
               },
             },
       );
@@ -227,22 +228,40 @@ export class SeatMapSession {
     });
   }
 
-  /** Replace the current selection with a recommended block of seats. Seats
-   * that are no longer available are dropped; the returned count tells the
-   * caller whether the stale map swallowed the whole recommendation. */
-  selectSeats(ids: readonly SeatId[], feedback: string): number {
-    const { data, submitting, refreshing } = this.value;
-    if (!data || submitting || refreshing) {
-      return 0;
+  async applyRecommendation(
+    ids: readonly SeatId[],
+    signal?: AbortSignal,
+    now?: number,
+  ): Promise<boolean> {
+    const requested = new Set(ids);
+    if (
+      signal?.aborted ||
+      this.value.submitting ||
+      this.disabledReason(now) ||
+      requested.size === 0 ||
+      requested.size !== ids.length
+    ) {
+      return false;
     }
-    const next = new Set(
-      ids.filter((id) => data.seatStates.get(id) === "available"),
-    );
-    if (next.size === 0) {
-      return 0;
+    const scope = this.context;
+    const version = this.requestVersion + 1;
+    await this.load(false, this.eventId, scope, false);
+    const { data } = this.value;
+    if (
+      scope !== this.context ||
+      version !== this.requestVersion ||
+      signal?.aborted ||
+      !data ||
+      this.disabledReason(now)
+    ) {
+      return false;
     }
-    this.update({ selected: next, feedback, completed: null });
-    return next.size;
+    const selected = filterSelection(requested, data.seats, data.seatStates);
+    if (selected.size !== requested.size) {
+      return false;
+    }
+    this.update({ selected, feedback: "已填入推荐座位", completed: null });
+    return true;
   }
 
   clear(): void {

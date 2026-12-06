@@ -4,12 +4,15 @@
   import { authentication } from "@/common/stores/authentication.svelte";
   import ErrorState from "@/common/Error.svelte";
   import {
+    ApiError,
+    RESPONSE_CODE_UNAUTHORIZED,
+    SEAT_RECOMMENDATION_FAILED_MESSAGE,
     SeatMapSession,
     loadSeatMap,
+    requestSeatRecommendation,
     seatMapBlockReason,
     submitBooking,
   } from "@/common/api";
-  import { ApiError, endpoints, request } from "@/common/api";
   import type {
     AISeatRecommendation,
     AISeatRecommendationRequest,
@@ -25,69 +28,111 @@
   );
   let view = $state.raw(session.state);
   let now = $state(Date.now());
-  let recommending = $state(false);
-  // The latest recommendation is previewed in a drawer; seats are only
-  // selected after the user confirms it there.
-  let recommendation = $state<AISeatRecommendation | null>(null);
+  let recommendationPhase = $state<"idle" | "loading" | "applying">("idle");
+  let recommendation = $state.raw<AISeatRecommendation | null>(null);
   let recommendOpen = $state(false);
+  let recommendationOperation: AbortController | null = null;
   const disabledReason = $derived(seatMapBlockReason(view, now));
 
-  // Ask the backend for a contiguous block sized to the chosen party size.
-  // Only failures toast; a success opens the preview drawer instead.
-  async function recommendSeats(count: number): Promise<void> {
+  function clearRecommendation(): void {
+    recommendationOperation?.abort();
+    recommendationOperation = null;
+    recommendationPhase = "idle";
+    recommendation = null;
+  }
+
+  function setRecommendationOpen(open: boolean): void {
+    if (!open) {
+      recommendOpen = false;
+      clearRecommendation();
+      return;
+    }
     if (!authentication.isLoggedIn) {
       window.dispatchEvent(new CustomEvent("seatverse:login-requested"));
       return;
     }
-    if (recommending || view.submitting || view.refreshing) {
+    if (disabledReason) {
+      toast.error(disabledReason);
       return;
     }
-    const blockReason = disabledReason;
-    if (blockReason) {
-      toast.error(blockReason);
-      return;
-    }
-    const currentEventId = eventId;
-    recommending = true;
-    try {
-      const body: AISeatRecommendationRequest = {
-        eventId: currentEventId,
-        count: Math.min(6, Math.max(1, count)),
-      };
-      const result = await request<AISeatRecommendation>(
-        endpoints.aiSeatRecommendation(),
-        { method: "POST", body },
-      );
-      if (currentEventId !== eventId) {
-        return;
-      }
-      recommendation = result;
-      recommendOpen = true;
-    } catch (recommendError: unknown) {
-      toast.error(
-        recommendError instanceof ApiError
-          ? recommendError.message
-          : "推荐暂时不可用，请稍后再试",
-      );
-    } finally {
-      recommending = false;
+    recommendOpen = true;
+  }
+
+  function recommendationIsCurrent(
+    operation: AbortController,
+    id: number,
+    token: string | null,
+  ): boolean {
+    return (
+      recommendationOperation === operation &&
+      recommendOpen &&
+      eventId === id &&
+      authentication.token === token
+    );
+  }
+
+  function finishRecommendation(operation: AbortController): void {
+    if (recommendationOperation === operation) {
+      recommendationOperation = null;
+      recommendationPhase = "idle";
     }
   }
 
-  // Mirror the recommended block into the local selection; the normal confirm
-  // flow still performs the real booking checks.
-  function applyRecommendation(): void {
-    const chosen = recommendation;
-    if (!chosen) {
+  async function recommendSeats(
+    input: Omit<AISeatRecommendationRequest, "eventId">,
+  ): Promise<void> {
+    if (!recommendOpen || recommendationOperation || view.submitting || disabledReason) {
       return;
     }
-    const applied = session.selectSeats(
-      chosen.seatIds,
-      chosen.reason.length > 0 ? chosen.reason : "已选中推荐座位",
-    );
-    recommendOpen = false;
-    if (applied === 0) {
-      toast.error("推荐座位刚刚被占用，请刷新座位图后再试");
+    const currentEventId = eventId;
+    const token = authentication.token;
+    const operation = new AbortController();
+    recommendationOperation = operation;
+    recommendationPhase = "loading";
+    recommendation = null;
+    try {
+      const result = await requestSeatRecommendation(
+        { ...input, eventId: currentEventId },
+        operation.signal,
+      );
+      if (recommendationIsCurrent(operation, currentEventId, token)) {
+        recommendation = result;
+      }
+    } catch (error) {
+      if (
+        recommendationIsCurrent(operation, currentEventId, token) &&
+        !(error instanceof ApiError && error.code === RESPONSE_CODE_UNAUTHORIZED)
+      ) {
+        toast.error(error instanceof Error ? error.message : SEAT_RECOMMENDATION_FAILED_MESSAGE);
+      }
+    } finally {
+      finishRecommendation(operation);
+    }
+  }
+
+  async function applyRecommendation(): Promise<void> {
+    const chosen = recommendation;
+    if (!chosen || !recommendOpen || recommendationOperation) {
+      return;
+    }
+    const currentEventId = eventId;
+    const token = authentication.token;
+    const operation = new AbortController();
+    recommendationOperation = operation;
+    recommendationPhase = "applying";
+    try {
+      const applied = await session.applyRecommendation(chosen.seatIds, operation.signal);
+      if (!recommendationIsCurrent(operation, currentEventId, token)) {
+        return;
+      }
+      recommendation = null;
+      if (applied) {
+        setRecommendationOpen(false);
+      } else {
+        toast.error(view.refreshError?.message ?? "当前无法填入这组座位，请重新推荐");
+      }
+    } finally {
+      finishRecommendation(operation);
     }
   }
 
@@ -147,11 +192,14 @@
     void authentication.token;
     void authentication.user?.id;
     untrack(() => {
-      recommendation = null;
-      recommendOpen = false;
+      setRecommendationOpen(false);
       void session.open(id);
     });
-    return () => session.dispose();
+    return () => {
+      recommendationOperation?.abort();
+      recommendationOperation = null;
+      session.dispose();
+    };
   });
 
   onMount(() => {
@@ -198,16 +246,16 @@
     selectedSeatIds={view.selected}
     refreshing={view.refreshing}
     submitting={view.submitting}
-    {recommending}
+    {recommendationPhase}
     {recommendation}
-    bind:recommendOpen
+    {recommendOpen}
     selectionDisabled={Boolean(disabledReason)}
     onSeatToggle={(id) => session.toggle(id, now)}
     onClear={() => session.clear()}
-    onRecommend={(count) => {
-      void recommendSeats(count);
-    }}
-    onApplyRecommendation={applyRecommendation}
+    onRecommendOpenChange={setRecommendationOpen}
+    onRecommendationChange={clearRecommendation}
+    onRecommend={(input) => void recommendSeats(input)}
+    onApplyRecommendation={() => void applyRecommendation()}
     onConfirm={() => {
       void confirmSeats();
     }}

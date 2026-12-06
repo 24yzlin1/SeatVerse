@@ -34,7 +34,12 @@ export {
 } from "./messages";
 export { ApiError } from "./types";
 export type { ResponseEnvelope } from "./responseEnvelope";
-export { loadSeatMap, loadSeatStatistics, submitBooking } from "./seatMap";
+export {
+  loadSeatMap,
+  loadSeatStatistics,
+  requestSeatRecommendation,
+  submitBooking,
+} from "./seatMap";
 export { loadBookingPage, loadBookingWindow } from "./bookings";
 export type { BookingQuery } from "./bookings";
 export { SeatMapSession, seatMapBlockReason } from "./seatMapSession";
