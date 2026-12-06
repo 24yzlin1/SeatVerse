@@ -53,7 +53,7 @@
 
     const counterTop = Object.entries(counter)
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 4);
+      .slice(0, 5);
 
     const sum = Object.entries(counter).reduce((acc, x) => acc + x[1], 0);
     const remains = sum - counterTop.reduce((acc, x) => acc + x[1], 0);

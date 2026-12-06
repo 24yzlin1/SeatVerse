@@ -14,6 +14,8 @@ EXPECTED_TABLES = {
     "tickets",
     "event_ratings",
     "ai_interactions",
+    "event_comments",
+
 }
 
 

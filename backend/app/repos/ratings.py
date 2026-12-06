@@ -1,5 +1,6 @@
 import sqlite3
 from app.repos.database import (
+    fetch_all_rows,
     fetch_one_row,
     get_connection,
     read_integer,
@@ -69,6 +70,23 @@ def rating_summary(event_id: int) -> tuple[float | None, int]:
     average = float(avg_val) if avg_val is not None else None
     count = read_integer(row, "count")
     return average, count
+
+
+def rating_distribution(event_id: int) -> dict[int, int]:
+    """各星级评分人数，未出现的星级（没人选）不在字典里。"""
+    connection = get_connection()
+    try:
+        rows = fetch_all_rows(
+            connection,
+            "SELECT score, COUNT(*) AS count FROM event_ratings "
+            "WHERE event_id = ? GROUP BY score",
+            (event_id,),
+        )
+    finally:
+        connection.close()
+    return {
+        read_integer(row, "score"): read_integer(row, "count") for row in rows
+    }
 
 
 def has_user_booked_event(event_id: int, user_id: int) -> bool:

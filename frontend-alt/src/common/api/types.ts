@@ -166,6 +166,50 @@ export interface RosterEntry {
   verifiedBy: number | null;
 }
 
+// ===== Comments (backend: app/scope/comments.py) =====
+
+// Author embedded in a comment; `avatarUrl` is a site-relative URL or "".
+export interface CommentUser {
+  id: number;
+  name: string;
+  avatarUrl: string;
+}
+
+// One entry of the event discussion list (GET /events/{id}/comments).
+export interface Comment {
+  id: number;
+  /** 1-500 characters; the backend trims it before storing. */
+  content: string;
+  /** ISO 8601 */
+  createdAt: string;
+  user: CommentUser;
+}
+
+// Request body of POST /events/{id}/comments.
+export interface CreateCommentPayload {
+  /** 1-500 characters after trimming. */
+  content: string;
+}
+
+// ===== Ratings (backend: app/scope/ratings.py) =====
+
+// Shared payload of GET and PUT /events/{id}/rating.
+export interface EventRatingSummary {
+  /** Average score kept to one decimal; null before the first rating. */
+  average: number | null;
+  /** Number of ratings. */
+  count: number;
+  /** Score of the signed-in user; null when they have not rated yet. */
+  myScore: number | null;
+  /** Per-star head count keyed by "1".."5"; a missing key means nobody chose it. */
+  distribution: Record<string, number>;
+}
+
+// Request body of PUT /events/{id}/rating; the backend only accepts 1-5.
+export interface RateEventPayload {
+  score: number;
+}
+
 // ===== Pagination (api.md §2) =====
 
 // Pagination structure inside a list envelope; `page` starts at 1.

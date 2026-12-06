@@ -87,6 +87,8 @@
   const userInitial = $derived(
     authentication.user?.name.charAt(0).toUpperCase() ?? "",
   );
+  // Uploaded avatar shown next to the user's turns; "" keeps the initial.
+  const userAvatarUrl = $derived(authentication.user?.avatarUrl ?? "");
 
   // Consecutive messages from the same sender share one Message.Group.
   const messageGroups = $derived.by<MessageGroup[]>(() => {
@@ -244,6 +246,9 @@
             <Message.Avatar>
               <Avatar.Root>
                 {#if group.role === "user"}
+                  {#if userAvatarUrl}
+                    <Avatar.Image src={userAvatarUrl} alt="" />
+                  {/if}
                   <Avatar.Fallback>{userInitial}</Avatar.Fallback>
                 {:else}
                   <Avatar.Fallback>
