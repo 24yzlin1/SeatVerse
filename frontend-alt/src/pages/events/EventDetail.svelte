@@ -42,6 +42,7 @@
     seatLabel,
   } from "@/common/utils/labels";
   import { formatDateTime } from "@/common/utils/datetime";
+  import { identiconCoverDataUrl } from "@/common/utils/identicon";
 
   const { params }: { params: Record<string, string> } = $props();
 
@@ -341,6 +342,22 @@
 
   {#if selectedOption === "0"}
     <div class={["px-6", "py-4", "flex", "flex-col", "gap-4"]}>
+      <div
+        class={[
+          "aspect-video",
+          "w-full",
+          "overflow-hidden",
+          "rounded-2xl",
+          "bg-muted",
+        ]}
+      >
+        <img
+          src={detail.coverUrl ||
+            identiconCoverDataUrl(`${detail.id}:${detail.title}`)}
+          alt=""
+          class={["size-full", "object-cover"]}
+        />
+      </div>
       <p
         class={[
           "text-sm",
@@ -351,19 +368,17 @@
       >
         {detail.description}
       </p>
-      {#if seatStats}
-        <VisualCard
-          type="pie"
-          title="参与情况"
-          icon={RiGroupLine}
-          data={[
-            { label: "已预约", value: seatStats.sold },
-            { label: "已锁定", value: seatStats.locked },
-            { label: "空位", value: seatStats.available },
-          ]}
-          options={{ note: seatStats.sold, noteDescription: "已预约座位" }}
-        />
-      {/if}
+      <VisualCard
+        type="pie"
+        title="参与情况"
+        icon={RiGroupLine}
+        data={[
+          { label: "已预约", value: seatStats?.sold || 0 },
+          { label: "已锁定", value: seatStats?.locked || 0 },
+          { label: "空位", value: seatStats?.available || 0 },
+        ]}
+        options={{ note: seatStats?.sold || 0, noteDescription: "已预约座位" }}
+      />
     </div>
   {/if}
   {#if selectedOption === "1"}

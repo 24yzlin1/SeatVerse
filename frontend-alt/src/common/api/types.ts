@@ -47,7 +47,9 @@ export interface VenueDetail {
 // Event object returned by GET /events, GET /events/{id}, POST /events and
 // PATCH /events/{id}/status.
 //
-// `organizerId` lets the organizer console filter their own events.
+// Images are site-relative upload URLs; rating aggregates are computed by the
+// backend and are null/0 before the first rating. The backend does not return
+// an organizer id, so the organizer console filters by the signed-in user.
 export interface EventRecord {
   id: number;
   title: string;
@@ -59,7 +61,29 @@ export interface EventRecord {
   status: EventStatus;
   venue: VenueDetail;
   organizerName: string;
-  organizerId: number;
+  /** Cover image URL from POST /api/uploads; "" when unset. */
+  coverUrl: string;
+  /** Logo image URL from POST /api/uploads; "" when unset. */
+  logoUrl: string;
+  /** Average score kept to one decimal; null before the first rating. */
+  ratingAverage: number | null;
+  /** Number of ratings. */
+  ratingCount: number;
+}
+
+// Request body of POST /events. `venueId` is optional because the backend
+// resolves the only configured venue when it is omitted; image URLs come from
+// POST /api/uploads.
+export interface CreateEventPayload {
+  title: string;
+  description: string;
+  /** ISO 8601 */
+  startTime: string;
+  /** ISO 8601; must be later than startTime */
+  endTime: string;
+  venueId?: number;
+  coverUrl?: string;
+  logoUrl?: string;
 }
 
 export interface EventSummary {
@@ -107,6 +131,12 @@ export interface LoginResponse {
 export interface LoginPayload {
   email: string;
   password: string;
+}
+
+// Request body of PATCH /authentication/me; a site-relative upload URL, or ""
+// to clear the avatar.
+export interface UpdateAvatarPayload {
+  avatarUrl: string;
 }
 
 export interface Booking {

@@ -81,7 +81,12 @@
   async function recommendSeats(
     input: Omit<AISeatRecommendationRequest, "eventId">,
   ): Promise<void> {
-    if (!recommendOpen || recommendationOperation || view.submitting || disabledReason) {
+    if (
+      !recommendOpen ||
+      recommendationOperation ||
+      view.submitting ||
+      disabledReason
+    ) {
       return;
     }
     const currentEventId = eventId;
@@ -101,9 +106,15 @@
     } catch (error) {
       if (
         recommendationIsCurrent(operation, currentEventId, token) &&
-        !(error instanceof ApiError && error.code === RESPONSE_CODE_UNAUTHORIZED)
+        !(
+          error instanceof ApiError && error.code === RESPONSE_CODE_UNAUTHORIZED
+        )
       ) {
-        toast.error(error instanceof Error ? error.message : SEAT_RECOMMENDATION_FAILED_MESSAGE);
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : SEAT_RECOMMENDATION_FAILED_MESSAGE,
+        );
       }
     } finally {
       finishRecommendation(operation);
@@ -121,7 +132,10 @@
     recommendationOperation = operation;
     recommendationPhase = "applying";
     try {
-      const applied = await session.applyRecommendation(chosen.seatIds, operation.signal);
+      const applied = await session.applyRecommendation(
+        chosen.seatIds,
+        operation.signal,
+      );
       if (!recommendationIsCurrent(operation, currentEventId, token)) {
         return;
       }
@@ -129,7 +143,9 @@
       if (applied) {
         setRecommendationOpen(false);
       } else {
-        toast.error(view.refreshError?.message ?? "当前无法填入这组座位，请重新推荐");
+        toast.error(
+          view.refreshError?.message ?? "当前无法填入这组座位，请重新推荐",
+        );
       }
     } finally {
       finishRecommendation(operation);

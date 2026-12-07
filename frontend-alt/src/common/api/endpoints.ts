@@ -17,6 +17,8 @@ export const endpoints = {
   authenticationLogin: () => "/authentication/login",
   authenticationRegister: () => "/authentication/register",
   authenticationMe: () => "/authentication/me",
+  // PATCH on the same path replaces the signed-in user's avatar.
+  authenticationUpdateAvatar: () => "/authentication/me",
   uploads: () => "/uploads",
   aiChat: () => "/ai/chat",
   aiSeatRecommendation: () => "/ai/seat-recommendation",

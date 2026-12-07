@@ -145,10 +145,9 @@
         OrganizerBookings,
         ["organizer"],
       ),
-      "/organizer/events/:id/lottery": wrapRequireAuthorize(
-        OrganizerLottery,
-        ["organizer"],
-      ),
+      "/organizer/events/:id/lottery": wrapRequireAuthorize(OrganizerLottery, [
+        "organizer",
+      ]),
       "/organizer/verify": wrapRequireAuthorize(Verify, ["organizer"]),
       "*": Error,
     }}

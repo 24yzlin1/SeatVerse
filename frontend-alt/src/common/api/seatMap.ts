@@ -42,7 +42,12 @@ export async function requestSeatRecommendation(
 ): Promise<AISeatRecommendation> {
   const { eventId, count } = input;
   const note = input.note?.trim();
-  if (!positiveId(eventId) || !Number.isInteger(count) || count < 1 || count > 6) {
+  if (
+    !positiveId(eventId) ||
+    !Number.isInteger(count) ||
+    count < 1 ||
+    count > 6
+  ) {
     throw new Error("推荐人数须为 1 至 6 人，请重新选择");
   }
   if (note && Array.from(note).length > 100) {

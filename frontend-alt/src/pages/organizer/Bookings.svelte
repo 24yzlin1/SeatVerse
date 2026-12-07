@@ -6,7 +6,6 @@
   import { Badge } from "$lib/components/ui/badge";
   import { Button } from "$lib/components/ui/button";
   import * as Item from "$lib/components/ui/item";
-  import { Skeleton } from "$lib/components/ui/skeleton";
   import * as Tabs from "$lib/components/ui/tabs";
 
   import Error from "@/common/Error.svelte";
@@ -136,24 +135,20 @@
     <Error description="无效的活动 ID" />
   {:else}
     <div class={["px-6", "py-4"]}>
-      {#if rosterSummary}
-        <VisualCard
-          type="pie"
-          title="参与情况"
-          icon={RiGroupLine}
-          data={[
-            { label: "待参加", value: rosterSummary.reserved },
-            { label: "已核验", value: rosterSummary.checkedIn },
-            { label: "已取消", value: rosterSummary.cancelled },
-          ]}
-          options={{
-            note: rosterSummary.total,
-            noteDescription: "总单数",
-          }}
-        />
-      {:else}
-        <p class={["text-sm", "text-muted-foreground"]}>参与情况暂不可用</p>
-      {/if}
+      <VisualCard
+        type="pie"
+        title="参与情况"
+        icon={RiGroupLine}
+        data={[
+          { label: "待参加", value: rosterSummary?.reserved || 0 },
+          { label: "已核验", value: rosterSummary?.checkedIn || 0 },
+          { label: "已取消", value: rosterSummary?.cancelled || 0 },
+        ]}
+        options={{
+          note: rosterSummary?.total || 0,
+          noteDescription: "总单数",
+        }}
+      />
     </div>
     <div
       class={[
@@ -194,11 +189,7 @@
     `h-14` header squeezed the tabs and made "已核验 / 已取消" unreachable. -->
     <div class={["flex", "flex-col", "px-2"]}>
       {#if !loaded}
-        <div class={["flex", "flex-col", "gap-3", "px-4", "py-2"]}>
-          <Skeleton class={["h-14", "w-full"]} />
-          <Skeleton class={["h-14", "w-full"]} />
-          <Skeleton class={["h-14", "w-full"]} />
-        </div>
+        <!-- TODO: show a skeleton placeholder while the roster is loading. -->
       {:else}
         {#each rosterEntries as rosterEntry (rosterEntry.id)}
           <Item.Root>

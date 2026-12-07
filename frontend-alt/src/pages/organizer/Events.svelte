@@ -21,9 +21,10 @@
 
   import Description from "@/pages/organizer/components/Description.svelte";
   import DateTimePicker from "@/common/DateTimePicker.svelte";
+  import ImageField from "@/common/ImageField.svelte";
   import NavigationLayout from "@/layout/NavigationLayout.svelte";
   import { ApiError, endpoints, request } from "@/common/api";
-  import type { EventRecord, Page } from "@/common/api";
+  import type { CreateEventPayload, EventRecord, Page } from "@/common/api";
   import { authentication } from "@/common/stores/authentication.svelte";
   import { formatDateTime } from "@/common/utils/datetime";
   import {
@@ -48,6 +49,8 @@
     description: "",
     startTime: "",
     endTime: "",
+    coverUrl: "",
+    logoUrl: "",
   });
 
   let now = $state(Date.now());
@@ -178,18 +181,28 @@
 
     creating = true;
     try {
+      const payload: CreateEventPayload = {
+        title,
+        description: createForm.description.trim(),
+        startTime: start.toISOString(),
+        endTime: end.toISOString(),
+        coverUrl: createForm.coverUrl,
+        logoUrl: createForm.logoUrl,
+      };
       const created = await request<EventRecord>(endpoints.eventCreate(), {
         method: "POST",
-        body: {
-          title,
-          description: createForm.description.trim(),
-          startTime: start.toISOString(),
-          endTime: end.toISOString(),
-        },
+        body: payload,
       });
       events = [created, ...events];
       isCreateDrawerOpen = false;
-      createForm = { title: "", description: "", startTime: "", endTime: "" };
+      createForm = {
+        title: "",
+        description: "",
+        startTime: "",
+        endTime: "",
+        coverUrl: "",
+        logoUrl: "",
+      };
       toast.success("活动已创建");
     } catch (requestError: unknown) {
       toast.error(describeError(requestError, "创建失败，请稍后重试"));
@@ -374,6 +387,25 @@
             ]}
             bind:value={createForm.description}
             disabled={creating}></textarea>
+        </div>
+        <div class={["flex", "flex-col", "gap-3"]}>
+          <Label for="organizer-event-cover">活动封面</Label>
+          <ImageField
+            id="organizer-event-cover"
+            bind:value={createForm.coverUrl}
+            label="上传活动封面"
+            disabled={creating}
+          />
+        </div>
+        <div class={["flex", "flex-col", "gap-3"]}>
+          <Label for="organizer-event-logo">活动标志</Label>
+          <ImageField
+            id="organizer-event-logo"
+            bind:value={createForm.logoUrl}
+            label="上传活动标志"
+            aspect="square"
+            disabled={creating}
+          />
         </div>
         <div class={["flex", "flex-col", "gap-3"]}>
           <Label for="organizer-event-start-time">开始时间</Label>

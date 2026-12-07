@@ -11,16 +11,17 @@
   import Description from "@/pages/events/components/Description.svelte";
   import NavigationLayout from "@/layout/NavigationLayout.svelte";
   import { ApiError, endpoints, request } from "@/common/api";
-  import type { EventSummary, Page } from "@/common/api";
+  import type { EventRecord, Page } from "@/common/api";
   import {
     deriveEventDisplayStatus,
     EVENT_SHORT_STATUS_LABEL,
   } from "@/common/utils/labels";
   import { formatDateTime } from "@/common/utils/datetime";
+  import { identiconCoverDataUrl } from "@/common/utils/identicon";
 
   let error = $state("");
 
-  let events: EventSummary[] = $state([]);
+  let events: EventRecord[] = $state([]);
   let loaded = $state(false);
   let requestVersion = 0;
 
@@ -57,7 +58,7 @@
     now = Date.now();
     const version = ++requestVersion;
     try {
-      const page = await request<Page<EventSummary>>(
+      const page = await request<Page<EventRecord>>(
         `${endpoints.events()}?page=1&pageSize=100${filterQuery(statusFilter)}`,
       );
       if (version !== requestVersion) {
@@ -135,6 +136,8 @@
     {:else}
       {#each events as x (x.id)}
         {@const displayStatus = deriveEventDisplayStatus(x, now)}
+        {@const cover =
+          x.coverUrl || identiconCoverDataUrl(`${x.id}:${x.title}`)}
         <Item.Root
           class={["click-link"]}
           onclick={() => push(`/events/${x.id}`)}
@@ -161,6 +164,17 @@
               <Item.Description class={["line-clamp-1"]}>
                 {formatDateTime(x.startTime)} — {formatDateTime(x.endTime)}
               </Item.Description>
+            </div>
+            <div
+              class={[
+                "aspect-video",
+                "w-full",
+                "overflow-hidden",
+                "rounded-2xl",
+                "bg-muted",
+              ]}
+            >
+              <img src={cover} alt="" class={["size-full", "object-cover"]} />
             </div>
           </Item.Content>
         </Item.Root>

@@ -11,8 +11,8 @@
   import * as Item from "$lib/components/ui/item";
   import * as Drawer from "$lib/components/ui/drawer";
   import { Button } from "$lib/components/ui/button";
+  import { Checkbox } from "$lib/components/ui/checkbox";
   import { Label } from "$lib/components/ui/label";
-  import { Skeleton } from "$lib/components/ui/skeleton";
   import { Textarea } from "$lib/components/ui/textarea";
 
   import SeatPlan from "./SeatPlan.svelte";
@@ -32,6 +32,7 @@
     SeatPreferences,
     StaticSeat,
   } from "@/common/api";
+  import { Slider } from "@/lib/components/ui/slider";
 
   // Presentation-only seat booking view. All requests and selection state
   // live in the `SeatBooking` container; this component renders the flat
@@ -93,8 +94,14 @@
   const recommending = $derived(recommendationPhase === "loading");
   const applyingRecommendation = $derived(recommendationPhase === "applying");
   const recommendationDisabled = $derived(
-    recommendationPhase !== "idle" || refreshing || submitting || selectionDisabled,
+    recommendationPhase !== "idle" ||
+      refreshing ||
+      submitting ||
+      selectionDisabled,
   );
+
+  // Recommendation drawer screen: preference form first, result afterwards.
+  let recommendationScreen = $state<"preferences" | "result">("preferences");
 
   // Pure view state; switching modes never touches the shared selection.
   let immersive = $state(true);
@@ -112,6 +119,13 @@
   const hoveredSeat = $derived(
     data.seats.find((seat) => seat.id === hoveredSeatId),
   );
+
+  // A completed recommendation swaps the form for the result screen.
+  $effect(() => {
+    if (recommendation) {
+      recommendationScreen = "result";
+    }
+  });
 </script>
 
 <div class={["h-120", "px-6"]}>
@@ -257,109 +271,160 @@ removes it from the selection. -->
   </Button>
 </section>
 
-<Drawer.Root open={recommendOpen} onOpenChange={onRecommendOpenChange} autoFocus>
+<Drawer.Root
+  open={recommendOpen}
+  onOpenChange={onRecommendOpenChange}
+  autoFocus
+>
   <Drawer.Content
-    class="h-[76vh] px-6 sm:px-8"
+    class={["h-[67vh]", "px-8", "flex", "flex-col"]}
     onCloseAutoFocus={(event) => {
       event.preventDefault();
       recommendTrigger?.focus();
     }}
   >
-    <Drawer.Header class="shrink-0 py-4">
-      <Drawer.Title>AI 推荐座位</Drawer.Title>
-      <Drawer.Description>按人数和偏好推荐同排连座</Drawer.Description>
-    </Drawer.Header>
-    <form
-      class="flex min-h-0 flex-1 flex-col"
-      onsubmit={(event) => {
-        event.preventDefault();
-        if (!noteTooLong && !recommendationDisabled) {
-          onRecommend({
-            count: recommendCount,
-            preferences: { ...preferences },
-            note: recommendNote,
-          });
-        }
-      }}
+    <Drawer.Title class={["px-4", "py-8", "shrink-0"]}>AI 推荐座位</Drawer.Title
     >
-      <div class="flex min-h-0 grow flex-col gap-4 overflow-y-auto px-2">
-        <div class="flex flex-col gap-2">
-          <Label for={countId}>人数 {recommendCount} 人</Label>
-          <input
-            id={countId}
-            class="w-full accent-primary"
-            type="range"
-            value={recommendCount}
-            step={1}
-            min={1}
-            max={6}
-            disabled={applyingRecommendation}
-            oninput={(event) => {
-              recommendCount = event.currentTarget.valueAsNumber;
-              onRecommendationChange();
-            }}
-          />
-        </div>
-        <fieldset class="flex flex-wrap gap-2" disabled={applyingRecommendation}>
-          <legend class="mb-2">座位偏好</legend>
-          {#each preferenceOptions as option (option.key)}
-            <Button
-              type="button"
-              size="sm"
-              variant={preferences[option.key] ? "default" : "outline"}
-              aria-pressed={Boolean(preferences[option.key])}
-              onclick={() => {
-                preferences[option.key] = !preferences[option.key];
-                onRecommendationChange();
-              }}
-            >
-              {option.label}
-            </Button>
-          {/each}
-        </fieldset>
-        <div class="flex flex-col gap-2">
-          <Label for={noteId}>备注（可选）</Label>
-          <Textarea
-            id={noteId}
-            bind:value={recommendNote}
-            rows={2}
-            aria-invalid={noteTooLong}
-            aria-describedby={noteTooLong ? `${noteId}-error` : undefined}
-            disabled={applyingRecommendation}
-            oninput={onRecommendationChange}
-          />
-          {#if noteTooLong}
-            <p id={`${noteId}-error`} class="text-sm text-destructive">备注最多 100 个字</p>
-          {/if}
-        </div>
-        <div aria-live="polite" aria-busy={recommending}>
-          {#if recommending}
-            <Skeleton class="h-12 w-full" />
-          {:else if recommendation}
-            <Item.Root>
+    {#if recommendationScreen === "result" && recommendation}
+      <div
+        class={[
+          "grow",
+          "min-h-0",
+          "overflow-y-auto",
+          "px-4",
+          "flex",
+          "flex-col",
+          "gap-4",
+        ]}
+      >
+        <p class={["text-sm", "leading-7", "text-muted-foreground"]}>
+          {recommendation.reason}
+        </p>
+        <div class={["flex", "flex-col"]}>
+          {#each recommendation.seats as seat (seat.id)}
+            <Item.Root class={["p-0"]}>
               <Item.Content>
-                <Item.Title>
-                  {recommendation.seats.map((seat) => seatLabel(seat.row, seat.number)).join("、")}
-                </Item.Title>
-                <p class="text-sm text-muted-foreground">{recommendation.reason}</p>
+                <Item.Title>{seatLabel(seat.row, seat.number)}</Item.Title>
               </Item.Content>
             </Item.Root>
-          {/if}
+          {/each}
         </div>
       </div>
-      <Drawer.Footer class="shrink-0 flex-row gap-2 px-2">
-        <Button type="submit" variant={recommendation ? "outline" : "default"} disabled={recommendationDisabled || noteTooLong}>
-          {recommendation ? "重新推荐" : "开始推荐"}
+      <Drawer.Footer class={["px-4", "py-8", "flex-row", "gap-2"]}>
+        <Button
+          variant="secondary"
+          class={["grow"]}
+          disabled={applyingRecommendation}
+          onclick={() => {
+            recommendationScreen = "preferences";
+            onRecommendationChange();
+          }}
+        >
+          返回
         </Button>
-        {#if recommendation}
-          <Button type="button" disabled={recommendationDisabled} aria-busy={applyingRecommendation} onclick={onApplyRecommendation}>
-            {#if applyingRecommendation}
-              <RiLoader4Line data-icon="inline-start" class="animate-spin" />
-            {/if}
-            填入选座
-          </Button>
-        {/if}
+        <Button
+          class={["grow"]}
+          aria-busy={applyingRecommendation}
+          disabled={applyingRecommendation}
+          onclick={onApplyRecommendation}
+        >
+          {#if applyingRecommendation}
+            <RiLoader4Line data-icon="inline-start" class={["animate-spin"]} />
+          {/if}
+          应用
+        </Button>
       </Drawer.Footer>
-    </form>
+    {:else}
+      <form
+        class={["flex", "min-h-0", "flex-1", "flex-col"]}
+        onsubmit={(event) => {
+          event.preventDefault();
+          if (!noteTooLong && !recommendationDisabled) {
+            onRecommend({
+              count: recommendCount,
+              preferences: { ...preferences },
+              note: recommendNote,
+            });
+          }
+        }}
+      >
+        <div
+          class={[
+            "flex",
+            "min-h-0",
+            "grow",
+            "flex-col",
+            "gap-4",
+            "overflow-y-auto",
+            "px-4",
+          ]}
+        >
+          <div class={["flex", "flex-col", "gap-2"]}>
+            <Label for={countId}>人数 {recommendCount} 人</Label>
+            <Slider
+              id={countId}
+              type="single"
+              bind:value={recommendCount}
+              step={1}
+              min={1}
+              max={6}
+              disabled={applyingRecommendation}
+              oninput={() => onRecommendationChange()}
+            />
+          </div>
+          <div class={["flex", "flex-col", "gap-2"]}>
+            <Label>座位偏好</Label>
+            {#each preferenceOptions as option (option.key)}
+              {@const preferenceId = `${componentId}-preference-${option.key}`}
+              <div class={["flex", "items-center", "gap-2"]}>
+                <Checkbox
+                  id={preferenceId}
+                  checked={preferences[option.key]}
+                  disabled={applyingRecommendation}
+                  onCheckedChange={(checked) => {
+                    preferences[option.key] = checked === true;
+                    onRecommendationChange();
+                  }}
+                />
+                <Label for={preferenceId}>{option.label}</Label>
+              </div>
+            {/each}
+          </div>
+          <div class={["flex", "flex-col", "gap-2"]}>
+            <Label for={noteId}>备注（可选）</Label>
+            <Textarea
+              id={noteId}
+              bind:value={recommendNote}
+              rows={2}
+              aria-invalid={noteTooLong}
+              aria-describedby={noteTooLong ? `${noteId}-error` : undefined}
+              disabled={applyingRecommendation}
+              oninput={onRecommendationChange}
+            />
+            {#if noteTooLong}
+              <p id={`${noteId}-error`} class={["text-sm", "text-destructive"]}>
+                备注最多 100 个字
+              </p>
+            {/if}
+          </div>
+          <!-- TODO: show a skeleton placeholder while the recommendation loads. -->
+        </div>
+        <Drawer.Footer class={["px-4", "py-8"]}>
+          <Button
+            type="submit"
+            class={["w-full"]}
+            disabled={recommendationDisabled || noteTooLong}
+          >
+            {#if recommending}
+              <RiLoader4Line
+                data-icon="inline-start"
+                class={["animate-spin"]}
+              />
+            {/if}
+            开始推荐
+          </Button>
+        </Drawer.Footer>
+      </form>
+    {/if}
   </Drawer.Content>
 </Drawer.Root>
