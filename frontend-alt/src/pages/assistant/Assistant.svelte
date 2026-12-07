@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getContext, onMount, tick } from "svelte";
+  import { getContext, onDestroy, onMount, tick } from "svelte";
   import { push } from "svelte-spa-router";
   import { toast } from "svelte-sonner";
   import {
@@ -21,13 +21,9 @@
     CHAT_REQUEST_FAILED_MESSAGE,
     endpoints,
     request,
+    streamAiChat,
   } from "@/common/api";
-  import type {
-    AIChatMessage,
-    AIChatRequest,
-    AIChatResponse,
-    EventRecord,
-  } from "@/common/api";
+  import type { AIChatMessage, AIChatRequest, EventRecord } from "@/common/api";
   import { authentication } from "@/common/stores/authentication.svelte";
   import { formatDateTime } from "@/common/utils/datetime";
 
@@ -42,6 +38,7 @@
   // The backend currently accepts at most 10 messages per request (p2-api
   // allows 20); keep the window aligned with the server until D-05 catches up.
   const MAX_REQUEST_MESSAGES = 10;
+  const MAX_MESSAGE_LENGTH = 500;
 
   interface MessageGroup {
     role: AIChatMessage["role"];
@@ -63,8 +60,10 @@
   let history = $state<AIChatMessage[]>([]);
   let draft = $state("");
   let pending = $state(false);
+  let visibleReply = $state("");
+  let activeRequest: AbortController | undefined;
   let quickQuestions = $state<string[]>([...INITIAL_QUESTIONS]);
-  let scrollContainer = $state<HTMLDivElement | null>(null);
+  let messagesEnd = $state<HTMLDivElement | null>(null);
 
   // Mirror the footer's padding trick: measure the stacked blocks and give the
   // message list the leftover height, so the composer rests on the bottom edge
@@ -99,6 +98,12 @@
         groups.push({ role: entry.role, entries: [entry] });
       }
     }
+    if (visibleReply.length > 0) {
+      groups.push({
+        role: "assistant",
+        entries: [{ role: "assistant", content: visibleReply }],
+      });
+    }
     return groups;
   });
 
@@ -111,14 +116,21 @@
     while (recent.length > 0 && recent[0]?.role === "assistant") {
       recent.shift();
     }
-    return recent;
+    return recent.map((entry) =>
+      entry.role === "assistant" && entry.content.length > MAX_MESSAGE_LENGTH
+        ? {
+            ...entry,
+            content: Array.from(entry.content)
+              .slice(0, MAX_MESSAGE_LENGTH)
+              .join(""),
+          }
+        : entry,
+    );
   }
 
   async function scrollToLatest(): Promise<void> {
     await tick();
-    if (scrollContainer !== null) {
-      scrollContainer.scrollTop = scrollContainer.scrollHeight;
-    }
+    messagesEnd?.scrollIntoView({ block: "nearest" });
   }
 
   function onKeydown(event: KeyboardEvent): void {
@@ -131,38 +143,82 @@
 
   async function send(content: string): Promise<void> {
     const text = content.trim();
-    if (text.length === 0 || text.length > 500 || pending) {
+    if (text.length === 0 || text.length > MAX_MESSAGE_LENGTH || pending) {
       return;
     }
 
+    const controller = new AbortController();
+    activeRequest = controller;
     history = [...history, { role: "user", content: text }];
     draft = "";
     pending = true;
     void scrollToLatest();
+
+    let bufferedReply = "";
+    let animation: Promise<void> | undefined;
+
+    async function revealReply(): Promise<void> {
+      while (
+        !controller.signal.aborted &&
+        visibleReply.length < bufferedReply.length
+      ) {
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => resolve()),
+        );
+        if (controller.signal.aborted) {
+          break;
+        }
+        const follow =
+          messagesEnd !== null &&
+          messagesEnd.getBoundingClientRect().bottom <=
+            window.innerHeight - composerHeight + 24;
+        const next = bufferedReply.codePointAt(visibleReply.length);
+        if (next !== undefined) {
+          visibleReply += String.fromCodePoint(next);
+        }
+        if (follow) {
+          void scrollToLatest();
+        }
+      }
+      animation = undefined;
+    }
 
     try {
       const body: AIChatRequest = {
         eventId,
         messages: buildRequestMessages(),
       };
-      const reply = await request<AIChatResponse>(endpoints.aiChat(), {
-        method: "POST",
+      const suggestions = await streamAiChat(
         body,
-      });
-      history = [...history, { role: "assistant", content: reply.reply }];
-      if (reply.suggestions.length > 0) {
-        quickQuestions = reply.suggestions;
+        (chunk) => {
+          bufferedReply += chunk;
+          animation ??= revealReply();
+        },
+        controller.signal,
+      );
+      await animation;
+      if (controller.signal.aborted) {
+        return;
+      }
+      history = [...history, { role: "assistant", content: bufferedReply }];
+      if (suggestions.length > 0) {
+        quickQuestions = suggestions;
       }
     } catch (requestError: unknown) {
-      // Restore the failed turn so the question is never lost.
-      history = history.slice(0, -1);
-      draft = text;
-      toast.error(describeError(requestError, CHAT_REQUEST_FAILED_MESSAGE));
+      if (!controller.signal.aborted) {
+        history = history.slice(0, -1);
+        draft = text;
+        toast.error(describeError(requestError, CHAT_REQUEST_FAILED_MESSAGE));
+      }
     } finally {
+      controller.abort();
+      activeRequest = undefined;
+      visibleReply = "";
       pending = false;
-      void scrollToLatest();
     }
   }
+
+  onDestroy(() => activeRequest?.abort());
 
   onMount(() => {
     const id = eventId;
@@ -215,7 +271,6 @@
 
   <div
     class={["p-6", "flex", "flex-col", "gap-4"]}
-    bind:this={scrollContainer}
     bind:clientHeight={listHeight}
     style:margin-bottom={`${listMargin}px`}
   >
@@ -259,7 +314,9 @@
               <Bubble.Root
                 variant={group.role === "user" ? "default" : "muted"}
               >
-                <Bubble.Content>{entry.content}</Bubble.Content>
+                <Bubble.Content class="whitespace-pre-wrap"
+                  >{entry.content}</Bubble.Content
+                >
               </Bubble.Root>
             </Message.Content>
           </Message.Root>
@@ -267,13 +324,19 @@
       </Message.Group>
     {/each}
 
-    {#if pending}
+    {#if pending && visibleReply.length === 0}
       <Marker.Root role="status">
         <Marker.Content class="shimmer">
           <span class="font-medium">Oliver</span> is typing...
         </Marker.Content>
       </Marker.Root>
     {/if}
+    <div
+      class="-mt-4 h-0"
+      aria-hidden="true"
+      bind:this={messagesEnd}
+      style:scroll-margin-bottom={`${composerHeight}px`}
+    ></div>
   </div>
 
   <section
@@ -309,7 +372,7 @@
       <Textarea
         bind:value={draft}
         rows={1}
-        maxlength={500}
+        maxlength={MAX_MESSAGE_LENGTH}
         class={["min-h-9"]}
         aria-label="输入问题"
         disabled={pending}

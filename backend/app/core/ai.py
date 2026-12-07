@@ -22,8 +22,9 @@ Degradation contract (see docs/contracts/api.md §4.5):
 """
 
 import json
+import math
 import os
-from collections.abc import Sequence
+from collections.abc import AsyncGenerator, Sequence
 from datetime import datetime, timezone
 from typing import cast
 
@@ -41,6 +42,7 @@ _DEFAULT_TIMEOUT_SECONDS = 20.0
 _DEFAULT_DAILY_LIMIT = 30
 _MAX_ATTEMPTS = 2
 _AI_UNAVAILABLE_MESSAGE = "AI assistant is temporarily unavailable"
+AI_TIMEOUT_MESSAGE = "AI assistant request timed out"
 _DAILY_LIMIT_MESSAGE = "Daily AI usage limit reached"
 
 _SEAT_RANK_SYSTEM_PROMPT = (
@@ -71,7 +73,7 @@ def timeout_seconds() -> float:
         value = float(raw)
     except ValueError:
         return _DEFAULT_TIMEOUT_SECONDS
-    return value if value > 0 else _DEFAULT_TIMEOUT_SECONDS
+    return value if math.isfinite(value) and value > 0 else _DEFAULT_TIMEOUT_SECONDS
 
 
 def daily_limit() -> int:
@@ -136,17 +138,12 @@ def _extract_content(raw: object) -> str:
     return content
 
 
-def chat_completion(
+def _provider_request(
     messages: Sequence[dict[str, str]],
     *,
-    temperature: float = 0.2,
-    json_mode: bool = False,
-) -> str:
-    """Call the provider once (with a single retry) and return the reply text.
-
-    Raises `AppError(503, ...)` when the provider is not configured or cannot be
-    reached, so callers can degrade instead of surfacing a 500.
-    """
+    temperature: float,
+    json_mode: bool,
+) -> tuple[str, dict[str, str], dict[str, object]]:
     if not is_enabled():
         raise AppError(503, _AI_UNAVAILABLE_MESSAGE)
 
@@ -162,14 +159,25 @@ def chat_completion(
         "Authorization": f"Bearer {_env('SEATVERSE_AI_API_KEY')}",
         "Content-Type": "application/json",
     }
+    return f"{base_url}/chat/completions", headers, payload
+
+
+def chat_completion(
+    messages: Sequence[dict[str, str]],
+    *,
+    temperature: float = 0.2,
+    json_mode: bool = False,
+) -> str:
+    """Return a complete provider reply, retrying a transient failure once."""
+    url, headers, payload = _provider_request(
+        messages, temperature=temperature, json_mode=json_mode,
+    )
 
     last_error: Exception | None = None
     for _ in range(_MAX_ATTEMPTS):
         try:
             with httpx.Client(timeout=timeout_seconds()) as client:
-                response = client.post(
-                    f"{base_url}/chat/completions", json=payload, headers=headers
-                )
+                response = client.post(url, json=payload, headers=headers)
             if 400 <= response.status_code < 500:
                 # Authentication / bad request: retrying cannot help.
                 raise AppError(503, _AI_UNAVAILABLE_MESSAGE)
@@ -190,6 +198,58 @@ def chat_completion(
             continue
 
     raise AppError(503, _AI_UNAVAILABLE_MESSAGE) from last_error
+
+
+def _stream_text(raw: object) -> str:
+    if not isinstance(raw, dict):
+        raise ValueError("Model stream event is not an object")
+    choices = cast(dict[str, object], raw).get("choices")
+    if not isinstance(choices, list):
+        raise ValueError("Model stream event has no choices")
+    if not choices:
+        return ""
+    first = cast(list[object], choices)[0]
+    if not isinstance(first, dict):
+        raise ValueError("Model stream choice is not an object")
+    delta = cast(dict[str, object], first).get("delta")
+    if not isinstance(delta, dict):
+        return ""
+    text = cast(dict[str, object], delta).get("content")
+    return text if isinstance(text, str) else ""
+
+
+async def stream_chat_completion(
+    messages: Sequence[dict[str, str]], wait_seconds: float,
+) -> AsyncGenerator[str]:
+    """Stream visible text, yielding an empty string for model progress."""
+    url, headers, payload = _provider_request(messages, temperature=0.2, json_mode=False)
+    payload["stream"] = True
+    headers["Accept"] = "text/event-stream"
+    try:
+        async with httpx.AsyncClient(timeout=wait_seconds) as client:
+            async with client.stream("POST", url, json=payload, headers=headers) as response:
+                response.raise_for_status()
+                media_type = response.headers.get("content-type", "").partition(";")[0]
+                if media_type == "application/json":
+                    # Some compatible providers return a complete reply even with stream enabled.
+                    await response.aread()
+                    yield _extract_content(response.json())
+                    return
+                data: list[str] = []
+                async for line in response.aiter_lines():
+                    if line.startswith("data:"):
+                        data.append(line[5:].removeprefix(" "))
+                    elif not line and data:
+                        event = "\n".join(data)
+                        data.clear()
+                        if event == "[DONE]":
+                            return
+                        yield _stream_text(json.loads(event))
+                raise ValueError("Model stream ended before its completion marker")
+    except httpx.TimeoutException as error:
+        raise AppError(504, AI_TIMEOUT_MESSAGE) from error
+    except (httpx.HTTPError, ValueError) as error:
+        raise AppError(503, _AI_UNAVAILABLE_MESSAGE) from error
 
 
 def rank_seats_with_llm(

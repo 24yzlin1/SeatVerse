@@ -21,6 +21,7 @@ export {
   RESPONSE_CODE_UNAUTHORIZED,
 } from "./errorCodes";
 export { endpoints } from "./endpoints";
+export { streamAiChat } from "./aiChat";
 export {
   AVATAR_UPDATE_FAILED_MESSAGE,
   CHAT_REQUEST_FAILED_MESSAGE,

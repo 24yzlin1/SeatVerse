@@ -216,6 +216,110 @@ export async function request<T>(
   }
 }
 
+// Read newline-delimited JSON without waiting for the entire response body.
+// A handler may update the idle timeout or mark the final record.
+export async function requestJsonLines(
+  path: string,
+  onRecord: (record: unknown) => number | "done" | void,
+  options: RequestOptions,
+): Promise<void> {
+  const target = normalizePath(path);
+  const method = options.method ?? "POST";
+  const requestToken = authentication.token;
+  const headers = buildHeaders(target, method, options.body, requestToken);
+  headers.Accept = "application/x-ndjson, application/json";
+  const controller = new AbortController();
+  const onAbort = (): void => controller.abort();
+  if (options.signal?.aborted) {
+    controller.abort();
+  } else {
+    options.signal?.addEventListener("abort", onAbort);
+  }
+
+  let timedOut = false;
+  let idleTimeout = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  function resetTimer(): void {
+    clearTimeout(timer);
+    timer = setTimeout(
+      () => {
+        timedOut = true;
+        controller.abort();
+      },
+      Math.min(idleTimeout, 2_147_483_647),
+    );
+  }
+
+  resetTimer();
+  try {
+    const response = await fetch(`${BASE_URL}${target}`, {
+      method,
+      headers,
+      body: JSON.stringify(options.body),
+      signal: controller.signal,
+    });
+    if (
+      response.headers.get("content-type")?.split(";")[0] !==
+      "application/x-ndjson"
+    ) {
+      unwrap<unknown>(target, await response.text(), requestToken);
+      throw new ApiError(-1, MALFORMED_RESPONSE_MESSAGE);
+    }
+    if (response.body === null) {
+      throw new ApiError(-1, MALFORMED_RESPONSE_MESSAGE);
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) {
+          throw new ApiError(0, "回复连接已中断，请重试");
+        }
+        buffer += decoder.decode(value, { stream: true });
+        let newline = buffer.indexOf("\n");
+        while (newline !== -1) {
+          const line = buffer.slice(0, newline);
+          buffer = buffer.slice(newline + 1);
+          let record: unknown;
+          try {
+            record = JSON.parse(line);
+          } catch {
+            throw new ApiError(-1, MALFORMED_RESPONSE_MESSAGE);
+          }
+          const result = onRecord(record);
+          if (result === "done") {
+            return;
+          }
+          if (typeof result === "number") {
+            idleTimeout = result;
+          }
+          resetTimer();
+          newline = buffer.indexOf("\n");
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
+  } catch (error) {
+    if (timedOut) {
+      throw new ApiError(
+        504,
+        resolveMessage(504, "AI assistant request timed out"),
+      );
+    }
+    if (error instanceof ApiError) {
+      throw error;
+    }
+    throw new ApiError(0, NETWORK_ERROR_MESSAGE);
+  } finally {
+    clearTimeout(timer);
+    controller.abort();
+    options.signal?.removeEventListener("abort", onAbort);
+  }
+}
+
 // Upload one file as multipart/form-data and return the unwrapped payload.
 //
 // Token injection stays in this file (auth.md §14.3). `Content-Type` is left

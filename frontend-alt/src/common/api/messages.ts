@@ -130,6 +130,7 @@ const BACKEND_MESSAGE_TRANSLATIONS: Readonly<Record<string, string>> = {
 
   // AI assistant.
   "AI assistant is temporarily unavailable": "AI 助手暂不可用",
+  "AI assistant request timed out": "AI 助手响应超时，请重试",
   "The last message must be from the user": "最后一条消息必须由你发出",
 
   // AI seat recommendation.
