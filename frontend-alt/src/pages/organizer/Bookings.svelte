@@ -6,6 +6,7 @@
   import { Badge } from "$lib/components/ui/badge";
   import { Button } from "$lib/components/ui/button";
   import * as Item from "$lib/components/ui/item";
+  import { Skeleton } from "$lib/components/ui/skeleton";
   import * as Tabs from "$lib/components/ui/tabs";
 
   import Error from "@/common/Error.svelte";
@@ -31,7 +32,7 @@
   let requestVersion = 0;
 
   // Booking-status counts of this event (GET /events/{id}/roster-summary),
-  // rendered as the participation chart on top; `null` keeps it hidden
+  // rendered as the participation chart on top; `null` values render as "-"
   // until the server answers.
   let rosterSummary: {
     total: number;
@@ -140,12 +141,12 @@
         title="参与情况"
         icon={RiGroupLine}
         data={[
-          { label: "待参加", value: rosterSummary?.reserved || 0 },
-          { label: "已核验", value: rosterSummary?.checkedIn || 0 },
-          { label: "已取消", value: rosterSummary?.cancelled || 0 },
+          { label: "待参加", value: rosterSummary?.reserved ?? "-" },
+          { label: "已核验", value: rosterSummary?.checkedIn ?? "-" },
+          { label: "已取消", value: rosterSummary?.cancelled ?? "-" },
         ]}
         options={{
-          note: rosterSummary?.total || 0,
+          note: rosterSummary?.total ?? "-",
           noteDescription: "总单数",
         }}
       />
@@ -189,7 +190,15 @@
     `h-14` header squeezed the tabs and made "已核验 / 已取消" unreachable. -->
     <div class={["flex", "flex-col", "px-2"]}>
       {#if !loaded}
-        <!-- TODO: show a skeleton placeholder while the roster is loading. -->
+        {#each Array(6) as _, index (index)}
+          <Item.Root>
+            <Item.Content class={["gap-2"]}>
+              <Skeleton class={["h-4", "w-32", "rounded-md"]} />
+              <Skeleton class={["h-4", "w-64", "rounded-md"]} />
+              <Skeleton class={["h-5", "w-16", "rounded-full"]} />
+            </Item.Content>
+          </Item.Root>
+        {/each}
       {:else}
         {#each rosterEntries as rosterEntry (rosterEntry.id)}
           <Item.Root>

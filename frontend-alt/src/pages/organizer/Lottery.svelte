@@ -14,6 +14,7 @@
   import { Input } from "$lib/components/ui/input";
   import * as Item from "$lib/components/ui/item";
   import { Label } from "$lib/components/ui/label";
+  import { Skeleton } from "$lib/components/ui/skeleton";
 
   import Error from "@/common/Error.svelte";
   import VisualCard from "@/common/VisualCard.svelte";
@@ -185,7 +186,42 @@
 {:else if pageError.length > 0}
   <Error description={pageError} />
 {:else if !loaded}
-  <!-- TODO: show a skeleton placeholder while the lottery is loading. -->
+  <div class={["px-6", "py-4"]}>
+    <div
+      class={["rounded-2xl", "bg-muted", "p-6", "flex", "flex-col", "gap-4"]}
+    >
+      <div class={["flex", "items-center", "gap-2"]}>
+        <Skeleton class={["size-8", "rounded-lg"]} />
+        <Skeleton class={["h-4", "w-24", "rounded-md"]} />
+      </div>
+      <Skeleton class={["mx-auto", "size-48", "rounded-full"]} />
+      {#each Array(2) as _, index (index)}
+        <div class={["flex", "items-center", "justify-between", "gap-2"]}>
+          <Skeleton class={["h-3", "w-24", "rounded-md"]} />
+          <Skeleton class={["h-3", "w-8", "rounded-md"]} />
+        </div>
+      {/each}
+    </div>
+  </div>
+  <div class={["px-2", "flex", "flex-col", "gap-2"]}>
+    {#each Array(3) as _, index (index)}
+      <Item.Root variant="muted">
+        <Item.Media class={["size-8"]}>
+          <Skeleton class={["size-8", "rounded-lg"]} />
+        </Item.Media>
+        <Item.Content class={["gap-2"]}>
+          <Skeleton class={["h-4", "w-32", "rounded-md"]} />
+          <Skeleton class={["h-4", "w-48", "rounded-md"]} />
+        </Item.Content>
+      </Item.Root>
+    {/each}
+  </div>
+  <section
+    class={["h-14", "px-6", "flex", "items-center", "justify-between", "gap-4"]}
+  >
+    <Skeleton class={["size-9", "rounded-lg"]} />
+    <Skeleton class={["h-9", "w-28", "rounded-lg"]} />
+  </section>
 {:else}
   <NavigationLayout {panel} {body} />
 
@@ -200,10 +236,20 @@
         title="参与情况"
         icon={RiGroupLine}
         data={[
-          { label: isDrawn ? "已中奖" : "计划中奖", value: winnerCount },
-          { label: "未中奖", value: Math.max(0, eligibleCount - winnerCount) },
+          {
+            label: isDrawn ? "已中奖" : "计划中奖",
+            value: lottery === null ? "-" : winnerCount,
+          },
+          {
+            label: "未中奖",
+            value:
+              lottery === null ? "-" : Math.max(0, eligibleCount - winnerCount),
+          },
         ]}
-        options={{ note: eligibleCount, noteDescription: "参与人数" }}
+        options={{
+          note: lottery === null ? "-" : eligibleCount,
+          noteDescription: "参与人数",
+        }}
       />
     </div>
 

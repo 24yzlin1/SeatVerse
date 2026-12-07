@@ -5,6 +5,7 @@
   import Badge from "$lib/components/ui/badge/badge.svelte";
   import Button from "@/lib/components/ui/button/button.svelte";
   import * as Item from "$lib/components/ui/item";
+  import { Skeleton } from "$lib/components/ui/skeleton";
   import * as Carousel from "$lib/components/ui/carousel";
   import Autoplay from "embla-carousel-autoplay";
   import { RiArrowRightLine } from "remixicon-svelte";
@@ -28,6 +29,7 @@
 
   let now = $state(Date.now());
   let events: EventRecord[] = $state([]);
+  let loaded = $state(false);
   let requestVersion = 0;
 
   async function loadEvents() {
@@ -41,6 +43,7 @@
         return;
       }
       events = page.items;
+      loaded = true;
     } catch (requestError: unknown) {
       if (version !== requestVersion) {
         return;
@@ -49,6 +52,7 @@
         requestError instanceof ApiError
           ? requestError.message
           : "获取活动列表失败";
+      loaded = true;
     }
   }
 
@@ -126,59 +130,82 @@
     一站式座位预约与电子票平台。浏览校园活动、挑选心仪座位、凭电子票扫码入场，
     每一场活动都能轻松赴约。
   </p>
-  <Carousel.Root plugins={[
-    Autoplay({
-      delay: 5000,
-    }),
-  ]}>
+  <Carousel.Root
+    plugins={[
+      Autoplay({
+        delay: 5000,
+      }),
+    ]}
+  >
     <Carousel.Content>
-      {#each events as x (x.id)}
+      {#if !loaded}
         <Carousel.Item>
-          {@const displayStatus = deriveEventDisplayStatus(x, now)}
-          {@const cover =
-            x.coverUrl || identiconCoverDataUrl(`${x.id}:${x.title}`)}
-          <Item.Root
-            class={["click-link", "px-6"]}
-            onclick={() => push(`/events/${x.id}`)}
-          >
-            <Item.Media class={["size-8"]}>
-              <Avatar.Root class={["rounded-lg"]}>
-                <Avatar.Fallback>
-                  {x.title.charAt(0)}
-                </Avatar.Fallback>
-              </Avatar.Root>
-            </Item.Media>
-            <Item.Content class={["overflow-hidden"]}>
-              <Item.Title class={["line-clamp-1"]}>
-                {x.title}
-              </Item.Title>
-              <div class={["flex", "gap-2"]}>
-                <Badge
-                  variant={displayStatus === "published"
-                    ? "default"
-                    : "destructive"}
-                >
-                  {EVENT_SHORT_STATUS_LABEL[displayStatus]}
-                </Badge>
-                <Item.Description class={["line-clamp-1"]}>
-                  {formatDateTime(x.startTime)} — {formatDateTime(x.endTime)}
-                </Item.Description>
+          <div class={["px-6"]}>
+            <div class={["flex", "items-center", "gap-2"]}>
+              <Skeleton class={["size-8", "rounded-lg"]} />
+              <div class={["flex", "flex-col", "gap-2"]}>
+                <Skeleton class={["h-4", "w-40", "rounded-md"]} />
+                <Skeleton class={["h-4", "w-24", "rounded-md"]} />
               </div>
-              <div
-                class={[
-                  "aspect-video",
-                  "w-full",
-                  "overflow-hidden",
-                  "rounded-2xl",
-                  "bg-muted",
-                ]}
-              >
-                <img src={cover} alt="" class={["size-full", "object-cover"]} />
-              </div>
-            </Item.Content>
-          </Item.Root>
+            </div>
+            <Skeleton
+              class={["mt-3", "aspect-video", "w-full", "rounded-2xl"]}
+            />
+          </div>
         </Carousel.Item>
-      {/each}
+      {:else}
+        {#each events as x (x.id)}
+          <Carousel.Item>
+            {@const displayStatus = deriveEventDisplayStatus(x, now)}
+            {@const cover =
+              x.coverUrl || identiconCoverDataUrl(`${x.id}:${x.title}`)}
+            <Item.Root
+              class={["click-link", "px-6"]}
+              onclick={() => push(`/events/${x.id}`)}
+            >
+              <Item.Media class={["size-8"]}>
+                <Avatar.Root class={["rounded-lg"]}>
+                  <Avatar.Fallback>
+                    {x.title.charAt(0)}
+                  </Avatar.Fallback>
+                </Avatar.Root>
+              </Item.Media>
+              <Item.Content class={["overflow-hidden"]}>
+                <Item.Title class={["line-clamp-1"]}>
+                  {x.title}
+                </Item.Title>
+                <div class={["flex", "gap-2"]}>
+                  <Badge
+                    variant={displayStatus === "published"
+                      ? "default"
+                      : "destructive"}
+                  >
+                    {EVENT_SHORT_STATUS_LABEL[displayStatus]}
+                  </Badge>
+                  <Item.Description class={["line-clamp-1"]}>
+                    {formatDateTime(x.startTime)} — {formatDateTime(x.endTime)}
+                  </Item.Description>
+                </div>
+                <div
+                  class={[
+                    "aspect-video",
+                    "w-full",
+                    "overflow-hidden",
+                    "rounded-2xl",
+                    "bg-muted",
+                  ]}
+                >
+                  <img
+                    src={cover}
+                    alt=""
+                    class={["size-full", "object-cover"]}
+                  />
+                </div>
+              </Item.Content>
+            </Item.Root>
+          </Carousel.Item>
+        {/each}
+      {/if}
     </Carousel.Content>
   </Carousel.Root>
 </div>

@@ -7,6 +7,7 @@
   import { Badge } from "$lib/components/ui/badge";
   import { Button } from "$lib/components/ui/button";
   import * as Item from "$lib/components/ui/item";
+  import { Skeleton } from "$lib/components/ui/skeleton";
   import * as Tabs from "$lib/components/ui/tabs";
 
   import Description from "@/pages/bookings/components/Description.svelte";
@@ -23,6 +24,7 @@
   let bookings: Booking[] = $state([]);
   let page = $state(0);
   let total = $state(0);
+  let loaded = $state(false);
   let loading = $state(false);
   let cancelling = $state<number | null>(null);
   let requestVersion = 0;
@@ -73,6 +75,7 @@
     } finally {
       if (version === requestVersion) {
         loading = false;
+        loaded = true;
       }
     }
   }
@@ -162,59 +165,73 @@
     </div>
   </div>
   <div class={["px-2", "flex", "flex-col"]}>
-    {#each bookings as booking (booking.id)}
-      <Item.Root
-        class={["click-link"]}
-        onclick={() => push(`/bookings/${booking.id}/ticket`)}
-      >
-        <Item.Content class={["overflow-hidden"]}>
-          <Item.Title class={["line-clamp-1"]}>
-            {booking.event.title}
-          </Item.Title>
-          <div class={["flex", "gap-2"]}>
-            <Badge
-              variant={booking.status === "cancelled"
-                ? "destructive"
-                : "default"}
+    {#if !loaded}
+      {#each Array(6) as _, index (index)}
+        <Item.Root>
+          <Item.Content class={["gap-2"]}>
+            <Skeleton class={["h-4", "w-40", "rounded-md"]} />
+            <div class={["flex", "gap-2"]}>
+              <Skeleton class={["h-5", "w-14", "rounded-full"]} />
+              <Skeleton class={["h-4", "w-40", "rounded-md"]} />
+            </div>
+          </Item.Content>
+        </Item.Root>
+      {/each}
+    {:else}
+      {#each bookings as booking (booking.id)}
+        <Item.Root
+          class={["click-link"]}
+          onclick={() => push(`/bookings/${booking.id}/ticket`)}
+        >
+          <Item.Content class={["overflow-hidden"]}>
+            <Item.Title class={["line-clamp-1"]}>
+              {booking.event.title}
+            </Item.Title>
+            <div class={["flex", "gap-2"]}>
+              <Badge
+                variant={booking.status === "cancelled"
+                  ? "destructive"
+                  : "default"}
+              >
+                {BOOKING_STATUS_LABEL[booking.status]}
+              </Badge>
+              <Item.Description class={["line-clamp-1"]}>
+                {booking.seats
+                  .map((seat) => seatLabel(seat.row, seat.number))
+                  .join("、")}
+              </Item.Description>
+            </div>
+          </Item.Content>
+          {#if booking.status === "reserved" && Date.now() < Date.parse(booking.event.startTime)}
+            <Button
+              variant="secondary"
+              size="icon"
+              aria-label="取消预约"
+              title="取消预约"
+              disabled={cancelling !== null}
+              onclick={(event) => {
+                event.stopPropagation();
+                void cancelBooking(booking);
+              }}
             >
-              {BOOKING_STATUS_LABEL[booking.status]}
-            </Badge>
-            <Item.Description class={["line-clamp-1"]}>
-              {booking.seats
-                .map((seat) => seatLabel(seat.row, seat.number))
-                .join("、")}
-            </Item.Description>
-          </div>
-        </Item.Content>
-        {#if booking.status === "reserved" && Date.now() < Date.parse(booking.event.startTime)}
-          <Button
-            variant="secondary"
-            size="icon"
-            aria-label="取消预约"
-            title="取消预约"
-            disabled={cancelling !== null}
-            onclick={(event) => {
-              event.stopPropagation();
-              void cancelBooking(booking);
-            }}
-          >
-            {#if cancelling === booking.id}
-              <RiLoader4Line class="animate-spin" />
-            {:else}
-              <RiCloseCircleLine />
-            {/if}
-          </Button>
-        {/if}
-      </Item.Root>
-    {/each}
-    {#if bookings.length < total && !error}
-      <Button
-        variant="secondary"
-        disabled={loading}
-        onclick={() => {
-          void loadBookings(page + 1);
-        }}>加载更多预约</Button
-      >
+              {#if cancelling === booking.id}
+                <RiLoader4Line class="animate-spin" />
+              {:else}
+                <RiCloseCircleLine />
+              {/if}
+            </Button>
+          {/if}
+        </Item.Root>
+      {/each}
+      {#if bookings.length < total && !error}
+        <Button
+          variant="secondary"
+          disabled={loading}
+          onclick={() => {
+            void loadBookings(page + 1);
+          }}>加载更多预约</Button
+        >
+      {/if}
     {/if}
   </div>
 {/snippet}

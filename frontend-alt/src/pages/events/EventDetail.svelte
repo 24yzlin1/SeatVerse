@@ -17,6 +17,7 @@
   import * as Avatar from "$lib/components/ui/avatar";
   import { Badge } from "$lib/components/ui/badge";
   import * as Item from "$lib/components/ui/item";
+  import { Skeleton } from "$lib/components/ui/skeleton";
   import * as Tabs from "$lib/components/ui/tabs";
 
   import Error from "@/common/Error.svelte";
@@ -76,7 +77,7 @@
   let statisticsVersion = 0;
 
   // Participation summary computed from the seat states of this event;
-  // `null` means the seat data has not loaded (the chart stays hidden).
+  // `null` values render as "-" until the seat data arrives.
   let seatStats: { sold: number; locked: number; available: number } | null =
     $state(null);
 
@@ -301,7 +302,7 @@
     backCallback={() => push("/events")}
   />
 {:else if !detail}
-  <!-- TODO: show a skeleton placeholder while the event detail is loading. -->
+  {@render detailSkeleton()}
 {:else}
   {@render introduction()}
   <div
@@ -373,11 +374,14 @@
         title="参与情况"
         icon={RiGroupLine}
         data={[
-          { label: "已预约", value: seatStats?.sold || 0 },
-          { label: "已锁定", value: seatStats?.locked || 0 },
-          { label: "空位", value: seatStats?.available || 0 },
+          { label: "已预约", value: seatStats?.sold ?? "-" },
+          { label: "已锁定", value: seatStats?.locked ?? "-" },
+          { label: "空位", value: seatStats?.available ?? "-" },
         ]}
-        options={{ note: seatStats?.sold || 0, noteDescription: "已预约座位" }}
+        options={{
+          note: seatStats?.sold ?? "-",
+          noteDescription: "已预约座位",
+        }}
       />
     </div>
   {/if}
@@ -526,6 +530,46 @@
         </Item.Content>
       </Item.Root>
     </div>
+  </div>
+{/snippet}
+
+{#snippet detailSkeleton()}
+  <div class={["pt-4", "px-6"]}>
+    <Item.Root variant="muted" class={["flex-nowrap", "overflow-hidden"]}>
+      <Item.Media variant="image">
+        <Skeleton class={["size-10", "rounded-full"]} />
+      </Item.Media>
+      <Item.Content class={["gap-2"]}>
+        <Skeleton class={["h-5", "w-40", "rounded-md"]} />
+        <Skeleton class={["h-5", "w-16", "rounded-full"]} />
+      </Item.Content>
+    </Item.Root>
+    <div class={["py-4", "flex", "flex-col", "gap-2"]}>
+      {#each Array(4) as _, index (index)}
+        <Item.Root class={["p-0"]}>
+          <Item.Media class={["size-8"]} variant="icon">
+            <Skeleton class={["size-8", "rounded-lg"]} />
+          </Item.Media>
+          <Item.Content>
+            <Skeleton class={["h-4", "w-48", "rounded-md"]} />
+          </Item.Content>
+        </Item.Root>
+      {/each}
+    </div>
+  </div>
+  <div class={["h-14", "px-6", "flex", "items-center", "gap-4"]}>
+    <Skeleton class={["h-9", "w-full", "rounded-lg"]} />
+    <Skeleton class={["size-9", "rounded-full"]} />
+  </div>
+  <div class={["px-6", "py-4", "flex", "flex-col", "gap-4"]}>
+    <Skeleton class={["aspect-video", "w-full", "rounded-2xl"]} />
+    <div class={["flex", "flex-col", "gap-2"]}>
+      {#each Array(3) as _, index (index)}
+        <Skeleton class={["h-4", "w-full", "rounded-md"]} />
+      {/each}
+      <Skeleton class={["h-4", "w-2/3", "rounded-md"]} />
+    </div>
+    <Skeleton class={["h-48", "w-full", "rounded-2xl"]} />
   </div>
 {/snippet}
 

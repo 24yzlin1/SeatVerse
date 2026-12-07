@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import Error from "@/common/Error.svelte";
+  import TicketSkeleton from "@/pages/tickets/components/TicketSkeleton.svelte";
   import TicketView from "@/pages/tickets/components/TicketView.svelte";
   import { ApiError, endpoints, request } from "@/common/api";
   import type { Ticket } from "@/common/api";
@@ -57,7 +58,7 @@
 {#if errorMessage.length !== 0}
   <Error description={errorMessage} />
 {:else if !ticket}
-  <!-- TODO: show a skeleton placeholder while the ticket is loading. -->
+  <TicketSkeleton />
 {:else}
   <TicketView {ticket} />
 {/if}

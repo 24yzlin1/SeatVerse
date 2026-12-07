@@ -58,6 +58,7 @@
   let loadVersion = 0;
 
   // Rating summary shown as a card above the discussion.
+  let ratingLoaded = $state(false);
   let ratingAverage = $state<number | null>(null);
   let ratingCount = $state(0);
   let ratingDistribution = $state<Record<string, number>>({});
@@ -111,7 +112,11 @@
         ratingDistribution = result.distribution;
       }
     } catch {
-      // Supplementary data: keep the card hidden instead of interrupting.
+      // Supplementary data: the card falls back to "-" placeholders.
+    } finally {
+      if (id === eventId) {
+        ratingLoaded = true;
+      }
     }
   }
 
@@ -133,6 +138,7 @@
   $effect(() => {
     const id = eventId;
     untrack(() => {
+      ratingLoaded = false;
       ratingAverage = null;
       ratingCount = 0;
       ratingDistribution = {};
@@ -202,18 +208,18 @@
   style:margin-bottom={`${listMargin}px`}
 >
   <!-- Always rendered, even before the first rating, so the chart never
-  collapses; the average sits in the middle like the participation card. -->
+  collapses; missing counts and the average fall back to "-". -->
   <VisualCard
     type="pie"
     title="活动评分"
     icon={RiStarLine}
     data={[5, 4, 3, 2, 1].map((stars) => ({
       label: `${stars} 星`,
-      value: ratingDistribution[stars.toString()] ?? 0,
+      value: ratingLoaded ? (ratingDistribution[stars.toString()] ?? 0) : "-",
     }))}
     options={{
-      note: ratingAverage !== null ? ratingAverage.toFixed(1) : "—",
-      noteDescription: `${ratingCount} 人评分`,
+      note: ratingAverage !== null ? ratingAverage.toFixed(1) : "-",
+      noteDescription: ratingLoaded ? `${ratingCount} 人评分` : "-",
     }}
   />
 

@@ -4,6 +4,7 @@
   // Aliased: `Error` (component) and `Ticket` (component class name) would
   // otherwise shadow the native Error and the API type inside this file.
   import ErrorComponent from "@/common/Error.svelte";
+  import TicketSkeleton from "@/pages/tickets/components/TicketSkeleton.svelte";
   import TicketView from "@/pages/tickets/components/TicketView.svelte";
   import { ApiError, endpoints, request } from "@/common/api";
   import type { Ticket as TicketRecord } from "@/common/api";
@@ -106,7 +107,7 @@
 {#if errorMessage.length !== 0}
   <ErrorComponent description={errorMessage} />
 {:else if !ticket}
-  <!-- Blank while the ticket is loading. -->
+  <TicketSkeleton />
 {:else}
   <TicketView {ticket} {cancellable} {cancelling} onCancel={cancelTicket} />
 {/if}

@@ -13,6 +13,7 @@
   import { Button } from "$lib/components/ui/button";
   import { Checkbox } from "$lib/components/ui/checkbox";
   import { Label } from "$lib/components/ui/label";
+  import { Skeleton } from "$lib/components/ui/skeleton";
   import { Textarea } from "$lib/components/ui/textarea";
 
   import SeatPlan from "./SeatPlan.svelte";
@@ -407,7 +408,23 @@ removes it from the selection. -->
               </p>
             {/if}
           </div>
-          <!-- TODO: show a skeleton placeholder while the recommendation loads. -->
+          {#if recommending}
+            <div class={["flex", "flex-col", "gap-4"]}>
+              <div class={["flex", "flex-col", "gap-2"]}>
+                <Skeleton class={["h-4", "w-full", "rounded-md"]} />
+                <Skeleton class={["h-4", "w-2/3", "rounded-md"]} />
+              </div>
+              <div class={["flex", "flex-col"]}>
+                {#each Array(3) as _, index (index)}
+                  <Item.Root class={["p-0"]}>
+                    <Item.Content>
+                      <Skeleton class={["h-4", "w-24", "rounded-md"]} />
+                    </Item.Content>
+                  </Item.Root>
+                {/each}
+              </div>
+            </div>
+          {/if}
         </div>
         <Drawer.Footer class={["px-4", "py-8"]}>
           <Button

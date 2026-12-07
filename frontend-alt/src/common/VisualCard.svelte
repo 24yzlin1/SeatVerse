@@ -14,6 +14,11 @@
   import { Badge } from "$lib/components/ui/badge";
   import * as Item from "$lib/components/ui/item";
 
+  // A chart value may be "-" while the matching summary is still loading; the
+  // dash is the same placeholder the rating card uses for its average.
+  type ChartValue = number | string;
+  type ChartDatum = { label: string; value: ChartValue };
+
   const {
     icon,
     title,
@@ -24,32 +29,20 @@
     icon?: Component;
     title?: string;
     type: "text" | "badge" | "pie" | "bar" | "line";
-    data:
-      | string
-      | string[]
-      | {
-          label: string;
-          value: number;
-        }[];
+    data: string | string[] | ChartDatum[];
     options?: { note?: string | number; noteDescription?: string };
   } = $props();
 
-  function countTop(
-    data: {
-      label: string;
-      value: number;
-    }[],
-  ): {
-    label: string;
-    value: number;
-  }[] {
-    const counter = data.reduce(
-      (acc, x) => {
-        acc[x.label] = (acc[x.label] || 0) + x.value;
-        return acc;
-      },
-      {} as Record<string, number>,
-    );
+  function countTop(data: ChartDatum[]): ChartDatum[] {
+    const counter: Record<string, number> = {};
+    const unavailable: ChartDatum[] = [];
+    for (const x of data) {
+      if (typeof x.value === "number") {
+        counter[x.label] = (counter[x.label] || 0) + x.value;
+      } else {
+        unavailable.push(x);
+      }
+    }
 
     const counterTop = Object.entries(counter)
       .sort((a, b) => b[1] - a[1])
@@ -61,27 +54,25 @@
       counterTop.push(["其他", remains]);
     }
 
-    return counterTop.map(([k, v]) => {
-      return {
-        label: k,
-        value: v,
-      };
-    });
+    return [
+      ...counterTop.map(([k, v]) => {
+        return {
+          label: k,
+          value: v,
+        };
+      }),
+      ...unavailable,
+    ];
   }
 
   type ChartData = {
     key: string;
-    value: number;
+    value: ChartValue;
     label: string;
     color: string;
   };
 
-  function buildChart(
-    raw: {
-      label: string;
-      value: number;
-    }[],
-  ): ChartData[] {
+  function buildChart(raw: ChartDatum[]): ChartData[] {
     return countTop(raw).map(({ label, value }, i) => {
       return {
         key: i.toString(),
@@ -125,17 +116,13 @@
       </Item.Content>
     {/if}
     {#if type === "pie" || type === "bar" || type === "line"}
-      {@const chart = buildChart(
-        data as {
-          label: string;
-          value: number;
-        }[],
-      )}
+      {@const chart = buildChart(data as ChartDatum[])}
+      {@const slices = chart.filter((x) => typeof x.value === "number")}
       <div class={["w-full"]}>
         <div class={["p-6", "flex", "justify-center"]}>
           <div class={["size-48"]}>
             <PieChart
-              data={chart}
+              data={slices}
               label="label"
               c="color"
               cornerRadius={5}
@@ -174,7 +161,15 @@
         </div>
         <div class={["pl-12", "pr-4", "pt-4", "flex", "flex-col", "gap-2"]}>
           {#each chart as x (x.key)}
-            <div class={["flex", "gap-2", "text-xs"]}>
+            <div
+              class={[
+                "flex",
+                "items-center",
+                "justify-between",
+                "gap-2",
+                "text-xs",
+              ]}
+            >
               <div class={["flex", "items-center", "gap-2"]}>
                 <div
                   style:--color-bg={x.color}
@@ -190,6 +185,7 @@
                 ></div>
                 <p>{x.label}</p>
               </div>
+              <p class={["text-muted-foreground"]}>{x.value}</p>
             </div>
           {/each}
         </div>
@@ -198,7 +194,7 @@
   </div>
 </Item.Root>
 
-{#snippet hoverNote(label: string, value: number, color: string)}
+{#snippet hoverNote(label: string, value: ChartValue, color: string)}
   <div
     class={[
       "border",

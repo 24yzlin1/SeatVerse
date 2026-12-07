@@ -3,6 +3,7 @@
   import { toast } from "svelte-sonner";
   import { authentication } from "@/common/stores/authentication.svelte";
   import ErrorState from "@/common/Error.svelte";
+  import { Skeleton } from "$lib/components/ui/skeleton";
   import {
     ApiError,
     RESPONSE_CODE_UNAUTHORIZED,
@@ -248,7 +249,14 @@
 </script>
 
 {#if view.pageState === "loading"}
-  <!-- Blank while loading; the seat map replaces this branch once ready. -->
+  <div class={["flex", "flex-col", "gap-4", "px-6", "py-4"]}>
+    <Skeleton class={["h-4", "w-32", "rounded-md"]} />
+    <Skeleton class={["h-[60vh]", "w-full", "rounded-2xl"]} />
+    <div class={["flex", "items-center", "justify-between", "gap-2"]}>
+      <Skeleton class={["size-9", "rounded-lg"]} />
+      <Skeleton class={["h-9", "w-40", "rounded-lg"]} />
+    </div>
+  </div>
 {:else if view.pageState === "error"}
   <ErrorState
     description={view.loadingError}

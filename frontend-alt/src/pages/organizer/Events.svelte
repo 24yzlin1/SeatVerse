@@ -17,6 +17,7 @@
   import { Input } from "$lib/components/ui/input";
   import * as Item from "$lib/components/ui/item";
   import { Label } from "$lib/components/ui/label";
+  import { Skeleton } from "$lib/components/ui/skeleton";
   import * as Tabs from "$lib/components/ui/tabs";
 
   import Description from "@/pages/organizer/components/Description.svelte";
@@ -251,7 +252,20 @@
   </div>
   <div class={["px-2", "flex", "flex-col"]}>
     {#if !loaded}
-      <!-- TODO: show a skeleton placeholder while the organizer events are loading. -->
+      {#each Array(6) as _, index (index)}
+        <Item.Root>
+          <Item.Media class={["size-8"]}>
+            <Skeleton class={["size-8", "rounded-lg"]} />
+          </Item.Media>
+          <Item.Content class={["gap-2"]}>
+            <Skeleton class={["h-4", "w-40", "rounded-md"]} />
+            <div class={["flex", "gap-2"]}>
+              <Skeleton class={["h-5", "w-14", "rounded-full"]} />
+              <Skeleton class={["h-4", "w-52", "rounded-md"]} />
+            </div>
+          </Item.Content>
+        </Item.Root>
+      {/each}
     {:else}
       {#each events as event (event.id)}
         {@const displayStatus = deriveEventDisplayStatus(event, now)}

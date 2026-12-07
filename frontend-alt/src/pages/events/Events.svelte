@@ -6,6 +6,7 @@
   import * as Avatar from "$lib/components/ui/avatar";
   import { Badge } from "$lib/components/ui/badge";
   import * as Item from "$lib/components/ui/item";
+  import { Skeleton } from "$lib/components/ui/skeleton";
   import * as Tabs from "$lib/components/ui/tabs";
 
   import Description from "@/pages/events/components/Description.svelte";
@@ -132,7 +133,21 @@
   </div>
   <div class={["px-2", "flex", "flex-col"]}>
     {#if !loaded}
-      <!-- Blank while the list loads; the rows replace this branch once ready. -->
+      {#each Array(6) as _, index (index)}
+        <Item.Root>
+          <Item.Media class={["size-8"]}>
+            <Skeleton class={["size-8", "rounded-lg"]} />
+          </Item.Media>
+          <Item.Content class={["gap-2"]}>
+            <Skeleton class={["h-4", "w-40", "rounded-md"]} />
+            <div class={["flex", "gap-2"]}>
+              <Skeleton class={["h-5", "w-14", "rounded-full"]} />
+              <Skeleton class={["h-4", "w-52", "rounded-md"]} />
+            </div>
+            <Skeleton class={["aspect-video", "w-full", "rounded-2xl"]} />
+          </Item.Content>
+        </Item.Root>
+      {/each}
     {:else}
       {#each events as x (x.id)}
         {@const displayStatus = deriveEventDisplayStatus(x, now)}
