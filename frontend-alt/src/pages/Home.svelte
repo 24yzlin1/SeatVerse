@@ -1,11 +1,75 @@
-<script>
+<script lang="ts">
   import { push } from "svelte-spa-router";
 
   import * as Avatar from "$lib/components/ui/avatar";
   import Badge from "$lib/components/ui/badge/badge.svelte";
   import Button from "@/lib/components/ui/button/button.svelte";
   import * as Item from "$lib/components/ui/item";
+  import * as Carousel from "$lib/components/ui/carousel";
+  import Autoplay from "embla-carousel-autoplay";
   import { RiArrowRightLine } from "remixicon-svelte";
+  import { formatDateTime } from "@/common/utils/datetime";
+  import { identiconCoverDataUrl } from "@/common/utils/identicon";
+  import {
+    deriveEventDisplayStatus,
+    EVENT_SHORT_STATUS_LABEL,
+  } from "@/common/utils/labels";
+  import {
+    ApiError,
+    endpoints,
+    request,
+    type EventRecord,
+    type Page,
+  } from "@/common/api";
+  import { untrack } from "svelte";
+  import { toast } from "svelte-sonner";
+
+  let error = $state("");
+
+  let now = $state(Date.now());
+  let events: EventRecord[] = $state([]);
+  let requestVersion = 0;
+
+  async function loadEvents() {
+    now = Date.now();
+    const version = ++requestVersion;
+    try {
+      const page = await request<Page<EventRecord>>(
+        `${endpoints.events()}?page=1&pageSize=5`,
+      );
+      if (version !== requestVersion) {
+        return;
+      }
+      events = page.items;
+    } catch (requestError: unknown) {
+      if (version !== requestVersion) {
+        return;
+      }
+      error =
+        requestError instanceof ApiError
+          ? requestError.message
+          : "获取活动列表失败";
+    }
+  }
+
+  // Reload from the API whenever the status tab changes.
+  $effect(() => {
+    untrack(() => {
+      void loadEvents();
+    });
+    return () => {
+      requestVersion++;
+    };
+  });
+
+  $effect(() => {
+    if (error.length === 0) {
+      return;
+    }
+
+    toast.error(error);
+    error = "";
+  });
 
   const bookingSteps = [
     {
@@ -31,16 +95,15 @@
     "flex",
     "flex-col",
     "gap-4",
-    "px-6",
     "pt-20",
-    "pb-8",
     "text-center",
     "bg-muted",
-    "h-[50vh]",
+    "min-h-130",
   ]}
 >
   <p
     class={[
+      "px-6",
       "text-primary",
       "text-4xl",
       "font-semibold",
@@ -51,10 +114,73 @@
   >
     欢迎来到 SeatVerse
   </p>
-  <p class={["text-foreground", "text-base", "text-balance", "text-left"]}>
+  <p
+    class={[
+      "px-6",
+      "text-foreground",
+      "text-base",
+      "text-balance",
+      "text-left",
+    ]}
+  >
     一站式座位预约与电子票平台。浏览校园活动、挑选心仪座位、凭电子票扫码入场，
     每一场活动都能轻松赴约。
   </p>
+  <Carousel.Root plugins={[
+    Autoplay({
+      delay: 5000,
+    }),
+  ]}>
+    <Carousel.Content>
+      {#each events as x (x.id)}
+        <Carousel.Item>
+          {@const displayStatus = deriveEventDisplayStatus(x, now)}
+          {@const cover =
+            x.coverUrl || identiconCoverDataUrl(`${x.id}:${x.title}`)}
+          <Item.Root
+            class={["click-link", "px-6"]}
+            onclick={() => push(`/events/${x.id}`)}
+          >
+            <Item.Media class={["size-8"]}>
+              <Avatar.Root class={["rounded-lg"]}>
+                <Avatar.Fallback>
+                  {x.title.charAt(0)}
+                </Avatar.Fallback>
+              </Avatar.Root>
+            </Item.Media>
+            <Item.Content class={["overflow-hidden"]}>
+              <Item.Title class={["line-clamp-1"]}>
+                {x.title}
+              </Item.Title>
+              <div class={["flex", "gap-2"]}>
+                <Badge
+                  variant={displayStatus === "published"
+                    ? "default"
+                    : "destructive"}
+                >
+                  {EVENT_SHORT_STATUS_LABEL[displayStatus]}
+                </Badge>
+                <Item.Description class={["line-clamp-1"]}>
+                  {formatDateTime(x.startTime)} — {formatDateTime(x.endTime)}
+                </Item.Description>
+              </div>
+              <div
+                class={[
+                  "aspect-video",
+                  "w-full",
+                  "overflow-hidden",
+                  "rounded-2xl",
+                  "bg-muted",
+                ]}
+              >
+                <img src={cover} alt="" class={["size-full", "object-cover"]} />
+              </div>
+            </Item.Content>
+          </Item.Root>
+        </Carousel.Item>
+      {/each}
+    </Carousel.Content>
+  </Carousel.Root>
 </div>
 <div class={["clip", "content-['']", "block", "h-12", "bg-muted"]}></div>
 
@@ -75,6 +201,7 @@
     SeatVerse
     提供实时座位图与余座状态，预约成功自动生成电子票，入场时扫码即可完成核验，全程无需排队。
   </p>
+
   <div class={["flex", "gap-2"]}>
     {#each ["3D 选座", "实时余座", "电子票", "扫码核验"] as badgeLabel (badgeLabel)}
       <Badge variant="secondary">{badgeLabel}</Badge>

@@ -383,70 +383,66 @@
   {/if}
   {#if selectedOption === "1"}
     <div class={["px-2", "flex", "flex-col"]}>
-      {#if !authentication.isLoggedIn}
-        <Error title="请先登录" description="登录后才能查看你的预约" />
-      {:else if eventBookings}
-        {#each eventBookings as booking (booking.id)}
-          <!-- Tapping the row previews the seat perspective; the ticket and
+      {#each eventBookings as booking (booking.id)}
+        <!-- Tapping the row previews the seat perspective; the ticket and
           cancel actions stay as icons so they never block the click target. -->
-          <Item.Root
-            class={["click-link"]}
-            onclick={() => {
-              void openSeatPreview(booking);
-            }}
-          >
-            <Item.Content class={["overflow-hidden"]}>
-              <Item.Title class={["line-clamp-1"]}>
-                {booking.seats
-                  .map((seat) => seatLabel(seat.row, seat.number))
-                  .join("、")}
-              </Item.Title>
-              <div class={["flex", "gap-2"]}>
-                <Badge
-                  variant={booking.status === "cancelled"
-                    ? "destructive"
-                    : "default"}
-                >
-                  {BOOKING_STATUS_LABEL[booking.status]}
-                </Badge>
-              </div>
-            </Item.Content>
-            <div class={["flex", "gap-2", "shrink-0"]}>
+        <Item.Root
+          class={["click-link"]}
+          onclick={() => {
+            void openSeatPreview(booking);
+          }}
+        >
+          <Item.Content class={["overflow-hidden"]}>
+            <Item.Title class={["line-clamp-1"]}>
+              {booking.seats
+                .map((seat) => seatLabel(seat.row, seat.number))
+                .join("、")}
+            </Item.Title>
+            <div class={["flex", "gap-2"]}>
+              <Badge
+                variant={booking.status === "cancelled"
+                  ? "destructive"
+                  : "default"}
+              >
+                {BOOKING_STATUS_LABEL[booking.status]}
+              </Badge>
+            </div>
+          </Item.Content>
+          <div class={["flex", "gap-2", "shrink-0"]}>
+            <Button
+              variant="secondary"
+              size="icon"
+              aria-label="查看票"
+              title="查看票"
+              onclick={(event) => {
+                event.stopPropagation();
+                push(`/bookings/${booking.id}/ticket`);
+              }}
+            >
+              <RiReceiptLine />
+            </Button>
+            {#if booking.status === "reserved" && detail && now < Date.parse(detail.endTime)}
               <Button
                 variant="secondary"
                 size="icon"
-                aria-label="查看票"
-                title="查看票"
+                aria-label="取消预约"
+                title="取消预约"
+                disabled={cancellingBookingId !== null}
                 onclick={(event) => {
                   event.stopPropagation();
-                  push(`/bookings/${booking.id}/ticket`);
+                  void cancelBooking(booking);
                 }}
               >
-                <RiReceiptLine />
+                {#if cancellingBookingId === booking.id}
+                  <RiLoader4Line class="animate-spin" />
+                {:else}
+                  <RiCloseCircleLine />
+                {/if}
               </Button>
-              {#if booking.status === "reserved" && detail && now < Date.parse(detail.endTime)}
-                <Button
-                  variant="secondary"
-                  size="icon"
-                  aria-label="取消预约"
-                  title="取消预约"
-                  disabled={cancellingBookingId !== null}
-                  onclick={(event) => {
-                    event.stopPropagation();
-                    void cancelBooking(booking);
-                  }}
-                >
-                  {#if cancellingBookingId === booking.id}
-                    <RiLoader4Line class="animate-spin" />
-                  {:else}
-                    <RiCloseCircleLine />
-                  {/if}
-                </Button>
-              {/if}
-            </div>
-          </Item.Root>
-        {/each}
-      {/if}
+            {/if}
+          </div>
+        </Item.Root>
+      {/each}
       {#if authentication.isLoggedIn && eventBookings && eventBookings.length < bookingTotal}
         <Button
           variant="secondary"

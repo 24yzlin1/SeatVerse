@@ -180,20 +180,20 @@
   }
 </script>
 
-<NavigationLayout {panel} {body} />
+{#if !Number.isSafeInteger(eventId)}
+  <Error description="无效的活动 ID" />
+{:else if pageError.length > 0}
+  <Error description={pageError} />
+{:else if !loaded}
+  <!-- TODO: show a skeleton placeholder while the lottery is loading. -->
+{:else}
+  <NavigationLayout {panel} {body} />
 
-{#snippet panel()}
-  <Description category="lottery" />
-{/snippet}
+  {#snippet panel()}
+    <Description category="lottery" />
+  {/snippet}
 
-{#snippet body()}
-  {#if !Number.isSafeInteger(eventId)}
-    <Error description="无效的活动 ID" />
-  {:else if pageError.length > 0}
-    <Error description={pageError} />
-  {:else if !loaded}
-    <!-- TODO: show a skeleton placeholder while the lottery is loading. -->
-  {:else}
+  {#snippet body()}
     <div class={["px-6", "py-4"]}>
       <VisualCard
         type="pie"
@@ -275,8 +275,8 @@
         立即抽奖
       </Button>
     </section>
-  {/if}
-{/snippet}
+  {/snippet}
+{/if}
 
 <Drawer.Root bind:open={configOpen}>
   <Drawer.Content class={["px-8", "h-[67vh]"]}>

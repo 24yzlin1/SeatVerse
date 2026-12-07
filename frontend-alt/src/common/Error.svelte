@@ -20,7 +20,7 @@
   } = $props();
 </script>
 
-<Empty.Root class={["h-72"]}>
+<Empty.Root class={["h-[67vh]"]}>
   <Empty.Header>
     <Empty.Media>
       <div class={["size-12"]}>
