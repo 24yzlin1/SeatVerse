@@ -60,6 +60,28 @@ cd frontend-alt && npm ci && npm run dev
 
 > 若 `npm ci` 因锁文件与 `package.json` 不同步而失败，先执行一次 `npm install` 重新生成锁文件，再按上面的命令启动。
 
+## AI 助手与座位推荐
+
+- **AI 助手对话**需要可用的模型 API。登录后，在活动详情页点击「AI 助手」即可提问。
+- **AI 座位推荐**在未配置模型或模型调用失败时，仍会根据可用座位、人数和勾选的偏好给出规则推荐。配置模型后，模型会结合偏好和备注从候选座位中挑选一组，并给出推荐理由。登录后，打开活动的「立即选座」，点击「AI 推荐座位」，再点击「应用」将推荐结果填入选座。
+
+### 本地配置模型
+
+1. 在模型服务商处创建 API Key。两项功能共用一套后端配置。以下以 DeepSeek 为例。 [DeepSeek API 配置说明](https://api-docs.deepseek.com/)
+2. 如果 `backend/.env` 不存在，将 [`backend/.env.example`](backend/.env.example) 复制为 `backend/.env`。在 `backend/.env` 中填写以下三项，将密钥占位符换成实际 API Key。该文件已被 Git 忽略。
+
+   ```dotenv
+   SEATVERSE_AI_BASE_URL=https://api.deepseek.com
+   SEATVERSE_AI_API_KEY=YOUR_DEEPSEEK_API_KEY
+   SEATVERSE_AI_MODEL=deepseek-flash
+   ```
+
+   使用 OpenAI 时，填入 OpenAI 的 API Key，将地址改为 `https://api.openai.com/v1`，模型可填 `gpt-4o-mini`。使用其他 OpenAI 兼容服务时，填写该服务的地址、密钥和模型名，并确认模型支持流式对话和 JSON 输出。后端会自动在地址后追加 `/chat/completions`。 [OpenAI 模型说明](https://developers.openai.com/api/docs/models/gpt-4o-mini)
+
+3. 保存后，在 `backend/` 目录用 `uv run poe dev` 重启后端，再刷新页面试用。
+
+`SEATVERSE_AI_TIMEOUT_SECONDS` 默认 20 秒，可调整后端等待模型的超时。`SEATVERSE_AI_DAILY_LIMIT` 默认每个账号每天 30 次，按 UTC 零点刷新。对话与推荐共用这份额度，规则推荐和失败的模型调用也可能计入。
+
 ## 检查入口
 
 提交前跑一次统一检查。
