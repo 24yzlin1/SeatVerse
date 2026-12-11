@@ -155,8 +155,9 @@ export const MALFORMED_RESPONSE_MESSAGE =
 // Fallback when an upload rejects without an ApiError (e.g. a client bug).
 export const IMAGE_UPLOAD_FAILED_MESSAGE = "图片上传失败，请重试";
 
-// Fallback when persisting the uploaded avatar rejects without an ApiError.
+// Fallbacks for profile saves that fail without an ApiError.
 export const AVATAR_UPDATE_FAILED_MESSAGE = "头像更新失败，请重试";
+export const USERNAME_UPDATE_FAILED_MESSAGE = "用户名更新失败，请稍后重试";
 
 // Fallback when the assistant request rejects without an ApiError.
 export const CHAT_REQUEST_FAILED_MESSAGE = "AI 助手暂时无法回答，请稍后再试";

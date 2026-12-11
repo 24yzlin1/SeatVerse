@@ -5,7 +5,7 @@ from app.repos.authentication import (
     find_user_by_email, 
     find_user_by_id, 
     insert_user,
-    update_user_avatar,
+    update_user_profile,
 )
 from app.types.authentication import (
     AuthenticationPayload,
@@ -67,14 +67,15 @@ def me(identity: Identity) -> UserPublic:
     return _to_public(user)
 
 
-def update_avatar(identity: Identity, avatar_url: str) -> UserPublic:
-    if avatar_url:
-        if not avatar_url.startswith("/api/uploads/") or len(avatar_url) > 300:
-            raise AppError(400, "Invalid avatar URL")
-    
-    update_user_avatar(identity.user_id, avatar_url)
-    
-    user = find_user_by_id(identity.user_id)
+def update_profile(
+    identity: Identity, *, name: str | None, avatar_url: str | None
+) -> UserPublic:
+    if avatar_url and (
+        not avatar_url.startswith("/api/uploads/") or len(avatar_url) > 300
+    ):
+        raise AppError(400, "Invalid avatar URL")
+
+    user = update_user_profile(identity.user_id, name=name, avatar_url=avatar_url)
     if user is None:
         raise AppError(401, "Session expired, please log in again")
     return _to_public(user)
