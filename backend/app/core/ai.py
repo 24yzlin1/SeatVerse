@@ -311,6 +311,6 @@ def rank_seats_with_llm(
             return None
         return index, reason.strip()[:80]
     except Exception:
-        # Any provider/parse failure degrades to the rules-first block instead
+        # Provider or parse failures degrade to the rules-first block instead
         # of surfacing a 500, so the endpoint still returns 200 with source="rules".
         return None

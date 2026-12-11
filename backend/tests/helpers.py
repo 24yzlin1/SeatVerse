@@ -1,10 +1,10 @@
 """测试用的小工具：登录、带 token 的请求头、提交预约。"""
 
-from fastapi.testclient import TestClient
+from httpx import Client
 
 
 def login(
-    client: TestClient, email: str, password: str = "User12345!"
+    client: Client, email: str, password: str = "User12345!"
 ) -> tuple[str, int]:
     body = client.post(
         "/api/authentication/login",
@@ -19,7 +19,7 @@ def auth_headers(token: str) -> dict[str, str]:
 
 
 def book(
-    client: TestClient, token: str, event_id: int, seat_ids: list[int]
+    client: Client, token: str, event_id: int, seat_ids: list[int]
 ) -> dict[str, object]:
     body: dict[str, object] = client.post(
         "/api/bookings",
