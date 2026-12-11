@@ -60,7 +60,7 @@
   let history = $state<AIChatMessage[]>([]);
   let draft = $state("");
   let pending = $state(false);
-  let visibleReply = $state("");
+  let streamingReply = $state("");
   let activeRequest: AbortController | undefined;
   let quickQuestions = $state<string[]>([...INITIAL_QUESTIONS]);
   let messagesEnd = $state<HTMLDivElement | null>(null);
@@ -88,6 +88,8 @@
   const userAvatarUrl = $derived(authentication.user?.avatarUrl ?? "");
 
   // Consecutive messages from the same sender share one Message.Group.
+  // Streaming text is kept in its own buffer and rendered outside this list,
+  // then committed to history once the reply completes.
   const messageGroups = $derived.by<MessageGroup[]>(() => {
     const groups: MessageGroup[] = [];
     for (const entry of history) {
@@ -97,12 +99,6 @@
       } else {
         groups.push({ role: entry.role, entries: [entry] });
       }
-    }
-    if (visibleReply.length > 0) {
-      groups.push({
-        role: "assistant",
-        entries: [{ role: "assistant", content: visibleReply }],
-      });
     }
     return groups;
   });
@@ -160,7 +156,7 @@
     async function revealReply(): Promise<void> {
       while (
         !controller.signal.aborted &&
-        visibleReply.length < bufferedReply.length
+        streamingReply.length < bufferedReply.length
       ) {
         await new Promise<void>((resolve) =>
           requestAnimationFrame(() => resolve()),
@@ -172,9 +168,9 @@
           messagesEnd !== null &&
           messagesEnd.getBoundingClientRect().bottom <=
             window.innerHeight - composerHeight + 24;
-        const next = bufferedReply.codePointAt(visibleReply.length);
+        const next = bufferedReply.codePointAt(streamingReply.length);
         if (next !== undefined) {
-          visibleReply += String.fromCodePoint(next);
+          streamingReply += String.fromCodePoint(next);
         }
         if (follow) {
           void scrollToLatest();
@@ -213,7 +209,7 @@
     } finally {
       controller.abort();
       activeRequest = undefined;
-      visibleReply = "";
+      streamingReply = "";
       pending = false;
     }
   }
@@ -324,12 +320,29 @@
       </Message.Group>
     {/each}
 
-    {#if pending && visibleReply.length === 0}
+    {#if pending && streamingReply.length === 0}
       <Marker.Root role="status">
-        <Marker.Content class="shimmer">
-          <span class="font-medium">Oliver</span> is typing...
-        </Marker.Content>
+        <Marker.Content class="shimmer">AI 助手正在思考…</Marker.Content>
       </Marker.Root>
+    {:else if pending}
+      <Message.Group>
+        <Message.Root align="start">
+          <Message.Avatar>
+            <Avatar.Root>
+              <Avatar.Fallback>
+                <RiRobot2Line class={["size-4"]} />
+              </Avatar.Fallback>
+            </Avatar.Root>
+          </Message.Avatar>
+          <Message.Content>
+            <Bubble.Root variant="muted">
+              <Bubble.Content class="whitespace-pre-wrap"
+                >{streamingReply}</Bubble.Content
+              >
+            </Bubble.Root>
+          </Message.Content>
+        </Message.Root>
+      </Message.Group>
     {/if}
     <div
       class="-mt-4 h-0"

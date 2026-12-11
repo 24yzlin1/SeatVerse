@@ -4,13 +4,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 echo "==> frontend check"
-(cd frontend-alt && npm run check)
+(cd frontend && npm run check)
 
 echo "==> frontend lint"
-(cd frontend-alt && npm run lint)
+(cd frontend && npm run lint)
 
 echo "==> frontend build"
-(cd frontend-alt && npm run build)
+(cd frontend && npm run build)
 
 echo "==> banned-item scan"
 bash scripts/scan_banned.sh

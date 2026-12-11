@@ -1,20 +1,24 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn-svelte/tailwind.css";
-@import "@fontsource-variable/inter";
-
-@custom-variant dark (&:is(.dark *));
 @plugin "@tailwindcss/typography";
 
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-  html {
-    @apply font-sans;
+@custom-variant dark (&:is(.dark *));
+
+*::-webkit-scrollbar {
+  display: none;
+}
+
+body {
+  user-select: none;
+}
+
+@layer components {
+  .click-link {
+    @apply transition-all!
+    hover:bg-muted
+    active:bg-muted
+    active:translate-y-px;
   }
 }
 
@@ -38,7 +42,7 @@
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
 
-  /* 选座双视图共用；3D 同样读取这些颜色，不另建状态色表。 */
+  /* Shared by the flat seat plan; one palette only, no per-view overrides. */
   --seat-available: #248372;
   --seat-available-foreground: #ffffff;
   --seat-sold: #737582;
@@ -51,7 +55,6 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-
   --radius: 0.875rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
@@ -105,7 +108,7 @@
 }
 
 @theme inline {
-  --font-sans: "Inter Variable", sans-serif;
+  --font-sans: "思源黑体", sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -144,4 +147,16 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
 }

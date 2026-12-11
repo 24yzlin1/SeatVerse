@@ -1,16 +1,18 @@
+// Local grouping helpers for the booking list.
 import type { Booking, BookingStatus } from "@/common/api/types";
 
-/** 预约列表可切换的状态 tab；“全部”之外与 BookingStatus 一一对应。 */
+// Switchable status tabs of the booking list; every key except "all" maps
+// one-to-one onto BookingStatus.
 export type BookingTab = "all" | BookingStatus;
 
-/** 状态徽标与 tab 共用的中文标签。 */
-export const STATUS_LABEL: Record<BookingStatus, string> = {
+// Chinese label shared by the status badge and the tabs.
+export const BOOKING_STATUS_LABEL: Record<BookingStatus, string> = {
   reserved: "待参加",
   cancelled: "已取消",
   used: "已签到",
 };
 
-/** tab 的固定顺序；角标计数与筛选都以此为准。 */
+// Fixed tab order; badge counts and filtering both follow it.
 export const BOOKING_TABS: ReadonlyArray<{ key: BookingTab; label: string }> = [
   { key: "all", label: "全部" },
   { key: "reserved", label: "待参加" },
@@ -18,13 +20,20 @@ export const BOOKING_TABS: ReadonlyArray<{ key: BookingTab; label: string }> = [
   { key: "used", label: "已签到" },
 ];
 
-/** 按状态筛选当前列表；只做本地分组，不发起请求。 */
-export function groupBookings(items: readonly Booking[], tab: BookingTab): Booking[] {
-  return tab === "all" ? [...items] : items.filter((booking) => booking.status === tab);
+// Filter the current list by status; purely local grouping, no request.
+export function groupBookings(
+  items: readonly Booking[],
+  tab: BookingTab,
+): Booking[] {
+  return tab === "all"
+    ? [...items]
+    : items.filter((booking) => booking.status === tab);
 }
 
-/** 统计当前列表在各 tab 下的条数；“全部”即当前列表长度。 */
-export function countBookings(items: readonly Booking[]): Record<BookingTab, number> {
+// Count the current list entries per tab; "all" is the list length.
+export function countBookings(
+  items: readonly Booking[],
+): Record<BookingTab, number> {
   const counts: Record<BookingTab, number> = {
     all: items.length,
     reserved: 0,

@@ -1,6 +1,6 @@
 # C-07：真实座位与预约
 
-当前实现以 `frontend-alt` 为唯一主前端。入口为活动详情的“立即选座”标签（不再有独立路由 `#/events/:id/seats`），通过公共 `@/common/api` 与右上角登录抽屉接入真实后端。正式页面不使用模拟座位或模拟预约。
+当前实现以 `frontend` 为唯一主前端。入口为活动详情的“立即选座”标签（不再有独立路由 `#/events/:id/seats`），通过公共 `@/common/api` 与右上角登录抽屉接入真实后端。正式页面不使用模拟座位或模拟预约。
 
 ## 开始条件检查（2026-11-21）
 
@@ -13,7 +13,7 @@
 
 ## 数据与文件
 
-座位图展示组件位于 `frontend-alt/src/pages/events/seatmap/`，是纯展示组件，不包含任何请求逻辑：`SeatBookingSection.svelte` 提供平面／3D 双视图，`types.ts`、`scene-model.ts`、`seat-layout.ts`、`seat-interaction.ts` 为视觉类型与纯函数。3D 原样使用 `[x,y,z]`，平面和 3D 点击均回传同一后端 `seat.id`。坐标单位米，X 向右、Y 向上、Z 向后排。
+座位图展示组件位于 `frontend/src/pages/events/seatmap/`，是纯展示组件，不包含任何请求逻辑：`SeatBookingSection.svelte` 提供平面／3D 双视图，`types.ts`、`scene-model.ts`、`seat-layout.ts`、`seat-interaction.ts` 为视觉类型与纯函数。3D 原样使用 `[x,y,z]`，平面和 3D 点击均回传同一后端 `seat.id`。坐标单位米，X 向右、Y 向上、Z 向后排。
 
 请求与编排逻辑集中在公共层：`common/api/seatMap.ts` 请求 `GET /events/{id}/seat-map` 聚合接口并提交预约，`common/api/seatMapData.ts` 严格校验编号、容量、坐标、状态覆盖与活动对应关系，`common/api/seatMapSession.ts` 独立管理加载、选择、提交与请求代数，选择辅助函数在 `common/utils/seatSelection.ts`。容器组件 `pages/events/components/SeatBooking.svelte` 接入会话和登录态并由活动详情页渲染。3D 全馆视角隐藏顶棚和靠近相机的外墙，避免遮挡座位。
 

@@ -3,7 +3,7 @@
 > 状态：已定稿 ｜ 负责人：A ｜ 日期：2026-11-08
 > 适用：路由守卫、登录态 store、统一请求客户端
 > 依据：02 号《后端开发规范》§三、03 号《前端开发规范》§五/§六、04 号《开发路线图》§3.3
-> 实现位置：`frontend/src/common/stores/auth.svelte.ts`（登录态 store 建立时创建）；本文件是唯一口径来源
+> 实现位置：`frontend/src/common/stores/authentication.svelte.ts`（登录态 store 建立时创建）；本文件是唯一口径来源
 
 ---
 
@@ -31,7 +31,7 @@
 ## 3. 键名与值格式（约定）
 
 ```ts
-// 唯一定义处：frontend/src/common/stores/auth.svelte.ts
+// 唯一定义处：frontend/src/common/stores/authentication.svelte.ts
 export const TOKEN_STORAGE_KEY = "seatverse.auth.token";
 export const USER_STORAGE_KEY = "seatverse.auth.user";
 ```
@@ -275,7 +275,7 @@ idle ──bootstrap()──► loading ──me 成功────────�
 ### 14.3 前端落地常量与注入顺序
 
 ```ts
-// 唯一定义处：frontend/src/common/api/client.ts
+// 唯一定义处：frontend/src/common/api/restClient.ts
 export const AUTH_HEADER = "Authorization";
 export const AUTH_SCHEME = "Bearer ";
 const AUTH_EXEMPT_PATHS = [

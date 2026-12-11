@@ -1,55 +1,30 @@
 # SeatVerse 前端
 
-SeatVerse 是面向校园活动的 3D 场馆选座与预约平台，本目录是 Svelte 5 + Vite 前端。
+Svelte 5 + Vite + TypeScript，保留新版界面，选座通过真实 FastAPI / SQLite 接口工作。
 
-## 技术栈
+## 启动
 
-- Svelte 5 + Vite + TypeScript
-- Tailwind CSS 4 + shadcn-svelte
-- 3D 选座：Threlte + Three.js
-
-## 环境要求
-
-- Node.js 20+、npm
-- Windows PowerShell 默认禁止执行 `npm.ps1`，请统一使用 `npm.cmd`
-
-## 安装与启动
+先按 [后端说明](../backend/README.md) 启动 API，然后在本目录执行：
 
 ```powershell
-cd frontend
-npm.cmd install
-npm.cmd run dev
+npm ci
+npm run dev
 ```
 
-打开 <http://localhost:5173>。后端默认在 <http://localhost:8000>，需另行启动（见仓库根 README）。
+浏览器打开 `http://localhost:5173/#/events`，进入实际活动的“立即选座”页签。登录使用右上角账户抽屉；普通用户可从仓库的后端开发种子账号登录。
 
-## 代理与环境变量
-
-- 浏览器里的接口请求统一走 `/api`，Vite 把 `/api` 代理到 `http://localhost:8000`，原样转发、不 rewrite。
-- 需要指向其他后端时设置 `VITE_API_BASE`（默认 `/api`）。
+请求通过 Vite 代理原样转发到 `/api`。正式页面没有模拟回退。使用既有业务数据库时不运行重置命令；首次空库按后端说明非重置导入种子数据。
 
 ## 检查
 
-```powershell
-npm.cmd run check        # svelte-check
-npm.cmd run lint         # eslint
-npm.cmd run build        # 生产构建
-```
+在仓库根目录运行 `scripts\check.cmd`（Windows）或 `bash scripts/check.sh`。统一检查现已指向本前端，包含类型、lint、构建、禁用项扫描和后端检查。
 
-仓库根还提供一键检查入口（见根 README「检查入口」）；脚本未就绪时以以上命令为准，全绿再合并。
+新增依赖时遵循 [协作规范](../docs/collaboration.md)，本轮未新增依赖或修改锁文件。生成的 shadcn UI 保持原样，不参与手写代码规则。
 
-## 目录
+## 接口与业务
 
-```text
-src/
-├── common/        api、components、router、stores、utils
-├── pages/         按业务划分的页面
-├── lib/           shadcn 生成的 UI（不手改）与工具函数
-├── App.svelte     应用壳 + 路由出口
-└── main.ts        挂载入口
-```
-
-## 约定
-
-- 页面放 `src/pages/`，公共层放 `src/common/`；`src/lib/components/ui/` 由 shadcn 生成，不要手改。
-- 接口类型与路径统一在 `src/common/api/`，页面不直接 `fetch`。
+- [座位／预约接口和样例](../docs/contracts/seats-bookings.md)
+- [C-07 选座实现与验收](../docs/seatmap.md)
+- 我的预约支持服务端状态筛选、继续加载及取消释放；详情页按活动查询本人预约，使用后端聚合座位统计。
+- 成功展示服务端预约编号、座位与票号，并可进入真实电子票；关闭、结束和异常状态禁止预约。
+- 本轮仅接入附件中 E／C-07 所需的预约筛选与座位统计，其余活动筛选、核验历史和主办方搜索提案仍为后续范围。

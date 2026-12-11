@@ -1,11 +1,16 @@
-/**
- * 活动与电子票的中文标签、派生展示态（唯一定义处）。
- *
- * 依据 docs/contracts/enums.md §4.1：页面不得各自维护一份中文标签表。
- * 预约状态标签复用 `common/utils/groupBookings.ts` 的 `STATUS_LABEL`，避免两套。
- * §2.7 的“进行中 / 已结束 / 已完成”是派生展示态，只读不写回接口。
- */
-import type { EventStatus, TicketStatus } from "@/common/api/types";
+// Chinese labels and derived display states for events and tickets
+// (single definition point).
+//
+// Per docs/contracts/enums.md §4.1, pages must not maintain their own label
+// tables. The booking status label reuses `BOOKING_STATUS_LABEL` from
+// common/utils/groupBookings.ts so there is only one copy. The "in progress"
+// / "ended" / "finished" states from §2.7 are display-only and never written
+// back to the API.
+import type {
+  EventStatus,
+  LotteryStatus,
+  TicketStatus,
+} from "@/common/api/types";
 
 export const EVENT_STATUS_LABEL: Record<EventStatus, string> = {
   draft: "草稿",
@@ -20,7 +25,13 @@ export const TICKET_STATUS_LABEL: Record<TicketStatus, string> = {
   used: "已核验",
 };
 
-/** enums.md §2.7 的 EventDisplayStatus，只用于展示。 */
+// P2 organizer lottery status; single definition point like the labels above.
+export const LOTTERY_STATUS_LABEL: Record<LotteryStatus, string> = {
+  open: "未开奖",
+  drawn: "已开奖",
+};
+
+// EventDisplayStatus from enums.md §2.7; display only.
 export type EventDisplayStatus =
   "draft" | "published" | "ongoing" | "ended" | "stopped" | "cancelled";
 
@@ -33,10 +44,25 @@ export const EVENT_DISPLAY_STATUS_LABEL: Record<EventDisplayStatus, string> = {
   cancelled: "已取消",
 };
 
-/**
- * 按 enums.md §2.7 的顺序取第一个命中项：
- * cancelled → ended → stopped → ongoing → published → draft。
- */
+// Three-character badge labels; the color is decided by the caller
+// (primary while booking is open, destructive otherwise).
+export const EVENT_SHORT_STATUS_LABEL: Record<EventDisplayStatus, string> = {
+  draft: "未发布",
+  published: "预约中",
+  ongoing: "进行中",
+  ended: "已结束",
+  stopped: "已停约",
+  cancelled: "已取消",
+};
+
+// Seat text is composed from the coordinates so the UI stays Chinese; the
+// backend `label` field ("Row 2 Seat 3") must never be rendered directly.
+export function seatLabel(row: number, number: number): string {
+  return `${row}排 ${number}号`;
+}
+
+// Derive the display status using the §2.7 precedence order:
+// cancelled → ended → stopped → ongoing → published → draft.
 export function deriveEventDisplayStatus(
   event: { status: EventStatus; startTime: string; endTime: string },
   now: number = Date.now(),

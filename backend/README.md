@@ -68,7 +68,7 @@ uv run poe seed
 
 ## 预约通路
 
-当前主前端为 `frontend-alt/`。座位、预约、筛选、统计、成功／失败样例及十用户真实 HTTP 并发命令见 [E → C 交接契约](../docs/contracts/seats-bookings.md)。
+当前前端为 `frontend/`。座位、预约、筛选、统计、成功／失败样例及十用户真实 HTTP 并发命令见 [E → C 交接契约](../docs/contracts/seats-bookings.md)。
 
 - `POST /api/bookings` 创建预约，座位占用、预约、座位明细和票号在同一事务中提交；抢座冲突返回业务码 `409`。
 - `GET /api/bookings/me?page=1&pageSize=20` 只查询当前用户，包含取消记录，按创建时间及编号倒序排列。

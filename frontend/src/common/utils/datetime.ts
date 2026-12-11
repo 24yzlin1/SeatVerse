@@ -1,9 +1,9 @@
-/**
- * 时间展示工具。
- *
- * 接口时间是 ISO 8601 带时区偏移的字符串（api.md §4），前端只做本地化展示，
- * 不参与业务判断；解析失败时原样返回，避免出现 “Invalid Date”。
- */
+// Time display helpers.
+//
+// API times are ISO 8601 strings with a timezone offset (api.md §4). The
+// frontend only renders them in the local locale and never uses them for
+// business decisions; unparseable values are returned as-is to avoid showing
+// "Invalid Date".
 export function formatDateTime(isoValue: string): string {
   const timestamp = Date.parse(isoValue);
   if (Number.isNaN(timestamp)) {

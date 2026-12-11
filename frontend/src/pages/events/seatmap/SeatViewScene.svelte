@@ -2,8 +2,6 @@
   import { Canvas } from "@threlte/core";
   import { AgXToneMapping, PCFShadowMap } from "three";
 
-  import Error from "@/common/Error.svelte";
-
   import SeatViewWorld from "./SeatViewWorld.svelte";
   import type { StaticSeat } from "@/common/api";
 

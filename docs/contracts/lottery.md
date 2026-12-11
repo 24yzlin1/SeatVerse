@@ -2,7 +2,7 @@
 
 > 状态：已实现 ｜ 负责人：F ｜ 日期：2026-12-06
 > 依据：`06_SeatVerse_P2任务清单` B5、`p2-api.md` §4.8—§4.10
-> 适用：`backend/app/**/lotteries.py`、`frontend-alt/src/pages/organizer/Lottery.svelte`
+> 适用：`backend/app/**/lotteries.py`、`frontend/src/pages/organizer/Lottery.svelte`
 > 说明：`api.md §3` 的 19—30 号索引待 A 合并；本文先固定 B5 的字段与规则。
 
 ---
@@ -120,7 +120,7 @@ A1 之后一次预约只对应一个座位，同一用户可以有多条预约�
 cd backend
 uv run pytest -q
 uv run poe check      # pyright strict
-cd ../frontend-alt
+cd ../frontend
 npm run check && npm run lint && npm run build
 ```
 
