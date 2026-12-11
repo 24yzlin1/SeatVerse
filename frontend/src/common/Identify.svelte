@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { RiCameraLine, RiMailLine } from "remixicon-svelte";
+  import { RiCameraLine, RiMailLine, RiPencilLine } from "remixicon-svelte";
   import { toast } from "svelte-sonner";
 
   import * as Avatar from "$lib/components/ui/avatar";
-  import Button from "$lib/components/ui/button/button.svelte";
+  import { Button } from "$lib/components/ui/button";
   import * as Drawer from "$lib/components/ui/drawer";
   import * as Item from "$lib/components/ui/item";
 
@@ -13,6 +13,7 @@
     AVATAR_UPDATE_FAILED_MESSAGE,
     endpoints,
     request,
+    USERNAME_UPDATE_FAILED_MESSAGE,
   } from "@/common/api";
   import type { User } from "@/common/api";
   import { authentication } from "@/common/stores/authentication.svelte";
@@ -21,36 +22,67 @@
   // closes the drawer after signing out.
   const { succeedCallback }: { succeedCallback: () => void } = $props();
 
+  let savingName = $state(false);
   const avatarUrl = $derived(authentication.user?.avatarUrl ?? "");
   const initial = $derived(
     authentication.user?.name.charAt(0).toUpperCase() ?? "",
   );
 
-  // Persist the uploaded avatar, then refresh the shared user so the header and
-  // this drawer update without a re-bootstrap. Errors are toasted here and
-  // never rethrown: ImageField owns the upload feedback, this owns the save.
-  async function changeAvatar(url: string): Promise<void> {
+  async function saveProfileField(
+    field: "name" | "avatarUrl",
+    value: string,
+  ): Promise<void> {
+    const token = authentication.token;
     try {
       const updated = await request<User>(endpoints.authenticationMe(), {
         method: "PATCH",
-        body: { avatarUrl: url },
+        body: { [field]: value },
       });
-      authentication.applyUser(updated);
-      toast.success("头像已更新");
+      const currentUser = authentication.user;
+      if (authentication.token !== token || currentUser?.id !== updated.id) {
+        return;
+      }
+      // Name and avatar saves can finish in either order.
+      authentication.applyUser({ ...currentUser, [field]: updated[field] });
+      toast.success(field === "name" ? "用户名已更新" : "头像已更新");
     } catch (error: unknown) {
-      toast.error(
-        error instanceof ApiError
-          ? error.message
-          : AVATAR_UPDATE_FAILED_MESSAGE,
-      );
+      const fallback =
+        field === "name"
+          ? USERNAME_UPDATE_FAILED_MESSAGE
+          : AVATAR_UPDATE_FAILED_MESSAGE;
+      toast.error(error instanceof ApiError ? error.message : fallback);
+    }
+  }
+
+  async function changeName(): Promise<void> {
+    const user = authentication.user;
+    if (!user || savingName) {
+      return;
+    }
+
+    const name = window.prompt("请输入新的用户名", user.name)?.trim();
+    if (name === undefined || name === user.name) {
+      return;
+    }
+
+    savingName = true;
+    try {
+      await saveProfileField("name", name);
+    } finally {
+      savingName = false;
     }
   }
 </script>
 
-<Drawer.Title class={["px-4", "py-8"]}>
-  <Item.Root variant="muted">
+<div class={["px-4", "py-8"]}>
+  <Drawer.Title class="sr-only">个人中心</Drawer.Title>
+  <Item.Root variant="muted" class="flex-nowrap">
     <Item.Media class={["shrink-0"]}>
-      <ImageField id="avatar" label="更换头像" onchange={changeAvatar}>
+      <ImageField
+        id="avatar"
+        label="更换头像"
+        onchange={(url) => saveProfileField("avatarUrl", url)}
+      >
         {#snippet trigger(open)}
           <button
             type="button"
@@ -88,9 +120,23 @@
         {/snippet}
       </ImageField>
     </Item.Media>
-    <Item.Title>{authentication.user?.name}</Item.Title>
+    <div class="flex min-w-0 items-center gap-2">
+      <Item.Title class="min-w-0">
+        <span class="truncate">{authentication.user?.name}</span>
+      </Item.Title>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="编辑用户名"
+        title="编辑用户名"
+        disabled={savingName}
+        onclick={changeName}
+      >
+        <RiPencilLine aria-hidden="true" />
+      </Button>
+    </div>
   </Item.Root>
-</Drawer.Title>
+</div>
 <div class={["h-full", "px-4", "flex", "flex-col", "gap-2"]}>
   <Item.Item class={["click-link", "p-0"]}>
     <Item.Media class={["size-8"]}>

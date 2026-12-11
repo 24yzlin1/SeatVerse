@@ -1,0 +1,4 @@
+:root {
+  --identicon-foreground: hsl(var(--identicon-hue), 55%, 55%);
+  --identicon-background: hsl(var(--identicon-hue), 40%, 92%);
+}

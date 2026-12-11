@@ -46,6 +46,7 @@ class Identity(BaseModel):
     role: UserRole
 
 
-class UserAvatarRequest(BaseModel):
+class UserProfileRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    avatar_url: str = Field(default="", alias="avatarUrl")  
+    name: str = ""
+    avatar_url: str = Field(default="", alias="avatarUrl")

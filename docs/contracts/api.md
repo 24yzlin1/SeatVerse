@@ -162,10 +162,11 @@ curl -s http://localhost:5173/api/   # 同上，证明代理原样转发生效
 | 17 | POST | `/api/tickets/verify` | `/tickets/verify` | 主办方 | F | 请求体 `{ticketCode}`，返回 Ticket；重复核验 409 |
 | 18 | GET | `/api/events/{id}/seat-statistics` | `/events/{id}/seat-statistics` | 公开 | E | 本场座位聚合统计，见 [座位与预约契约](seats-bookings.md) |
 | 19 | POST | `/api/uploads` | `/uploads` | 登录 | E | 上传活动封面 / 标志 / 用户头像；见 §4.6 |
+| 20 | PATCH | `/api/authentication/me` | `/authentication/me` | 归属本人 | D | 更新本人用户名和头像，`payload` 为更新后的 user 对象 |
 | 29 | POST | `/api/ai/seat-recommendation` | `/ai/seat-recommendation` | 登录 | E | AI 按人数与偏好推荐一组真实可用连座；无连座 409、超限 429、未配置模型降级为规则，见 §4.5 |
 | 30 | POST | `/api/ai/chat` | `/ai/chat` | 登录 | D | 活动助手对话；未配置模型返回 503 |
 
-> 编号沿用《SeatVerse · P2 接口契约》的 19—30：本次登记已落地并冻结样例的 19（上传）、29、30；其余 20—28（头像、评分、讨论、抽奖）由 A 统一收口登记，避免两套编号。
+> 编号沿用《SeatVerse · P2 接口契约》的 19—30。其余 21—28（评分、讨论、抽奖）由 A 统一收口登记，避免两套编号。
 
 约定：
 
@@ -178,6 +179,10 @@ curl -s http://localhost:5173/api/   # 同上，证明代理原样转发生效
 ## 4. 关键接口数据形态
 
 本节冻结“我的预约、取消、电子票”三组接口的字段与样例。字段名统一 **camelCase**；时间统一 ISO 8601 带时区偏移（样例为 `+08:00`）。
+
+### `PATCH /api/authentication/me`
+
+请求体可包含 `name` 和 `avatarUrl`。`name` 去除首尾空白后须为 1–50 个字符，沿用注册校验规则。`avatarUrl` 可传上传接口返回的站内路径，或传 `""` 清除头像。只改一项时，另一项保留原值。空对象沿用原接口行为，清除头像。成功 `payload` 与 `GET /api/authentication/me` 同结构。
 
 ### 4.1 `GET /api/bookings/me`
 

@@ -112,13 +112,19 @@ def insert_user(
     return _row_to_user(row)
 
 
-def update_user_avatar(user_id: int, avatar_url: str) -> None:
+def update_user_profile(
+    user_id: int, *, name: str | None, avatar_url: str | None
+) -> UserRow | None:
     connection = get_connection()
     try:
-        connection.execute(
-            "UPDATE users SET avatar_url = ? WHERE id = ?",
-            (avatar_url, user_id),
+        row = fetch_one_row(
+            connection,
+            "UPDATE users SET name = COALESCE(?, name), "
+            "avatar_url = COALESCE(?, avatar_url) WHERE id = ? "
+            "RETURNING id, name, email, password_hash, role, created_at, avatar_url",
+            (name, avatar_url, user_id),
         )
         connection.commit()
     finally:
         connection.close()
+    return None if row is None else _row_to_user(row)

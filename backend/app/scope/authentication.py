@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Header
 from app.core.authentication import register as register_core
 from app.core.authentication import login as login_core
 from app.core.authentication import me as me_core
-from app.core.authentication import update_avatar as update_avatar_core
+from app.core.authentication import update_profile as update_profile_core
 from app.core.common import AppError
 from app.core.security import parse_token
 from app.scope.common import ok
@@ -11,9 +11,9 @@ from app.types.authentication import (
     Identity,
     LoginRequest,
     RegisterRequest,
+    UserProfileRequest,
     UserPublic,
     UserRole,
-    UserAvatarRequest,
 )
 from app.types.common import ResponsePayload
 
@@ -104,8 +104,12 @@ def me(identity: Identity = Depends(require_identity)) -> ResponsePayload[UserPu
 
 
 @router.patch("/me")
-def update_avatar(
-    body: UserAvatarRequest,
+def update_profile(
+    body: UserProfileRequest,
     identity: Identity = Depends(require_identity),
 ) -> ResponsePayload[UserPublic]:
-    return ok(update_avatar_core(identity, body.avatar_url))
+    fields = body.model_fields_set
+    name = _normalize_name(body.name) if "name" in fields else None
+    # An empty payload has historically cleared the avatar.
+    avatar_url = body.avatar_url if "avatar_url" in fields or not fields else None
+    return ok(update_profile_core(identity, name=name, avatar_url=avatar_url))
