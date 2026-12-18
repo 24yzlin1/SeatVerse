@@ -16,6 +16,7 @@
   import { Textarea } from "$lib/components/ui/textarea";
 
   import Error from "@/common/Error.svelte";
+  import MarkdownContent from "@/common/components/MarkdownContent.svelte";
   import {
     ApiError,
     CHAT_REQUEST_FAILED_MESSAGE,
@@ -310,9 +311,15 @@
               <Bubble.Root
                 variant={group.role === "user" ? "default" : "muted"}
               >
-                <Bubble.Content class="whitespace-pre-wrap"
-                  >{entry.content}</Bubble.Content
-                >
+                {#if group.role === "user"}
+                  <Bubble.Content class={["whitespace-pre-wrap"]}>
+                    {entry.content}
+                  </Bubble.Content>
+                {:else}
+                  <Bubble.Content class={["min-w-0"]}>
+                    <MarkdownContent content={entry.content} />
+                  </Bubble.Content>
+                {/if}
               </Bubble.Root>
             </Message.Content>
           </Message.Root>
@@ -336,9 +343,9 @@
           </Message.Avatar>
           <Message.Content>
             <Bubble.Root variant="muted">
-              <Bubble.Content class="whitespace-pre-wrap"
-                >{streamingReply}</Bubble.Content
-              >
+              <Bubble.Content class={["min-w-0"]}>
+                <MarkdownContent content={streamingReply} />
+              </Bubble.Content>
             </Bubble.Root>
           </Message.Content>
         </Message.Root>

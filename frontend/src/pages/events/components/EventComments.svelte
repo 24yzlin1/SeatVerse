@@ -18,6 +18,7 @@
   import { Textarea } from "$lib/components/ui/textarea";
 
   import VisualCard from "@/common/VisualCard.svelte";
+  import InfiniteScrollTrigger from "@/common/components/InfiniteScrollTrigger.svelte";
   import { ApiError, endpoints, request } from "@/common/api";
   import type {
     Comment,
@@ -54,6 +55,7 @@
   let commentPage = $state(0);
   let commentTotal = $state(0);
   let loading = $state(false);
+  let commentsError = $state(false);
   let loadErrorReported = false;
   let loadVersion = 0;
 
@@ -82,16 +84,20 @@
       comments = page === 1 ? result.items : [...comments, ...result.items];
       commentPage = result.page;
       commentTotal = result.total;
+      commentsError = false;
       loadErrorReported = false;
     } catch (requestError: unknown) {
       // Comments are not polled, so one toast per failed episode is enough.
-      if (version === loadVersion && id === eventId && !loadErrorReported) {
-        loadErrorReported = true;
-        toast.error(
-          requestError instanceof ApiError
-            ? requestError.message
-            : "评论没能加载出来，稍后再试试",
-        );
+      if (version === loadVersion && id === eventId) {
+        commentsError = true;
+        if (!loadErrorReported) {
+          loadErrorReported = true;
+          toast.error(
+            requestError instanceof ApiError
+              ? requestError.message
+              : "评论没能加载出来，稍后再试试",
+          );
+        }
       }
     } finally {
       if (version === loadVersion) {
@@ -127,6 +133,7 @@
       comments = [];
       commentPage = 0;
       commentTotal = 0;
+      commentsError = false;
       loadErrorReported = false;
       void loadComments(id);
     });
@@ -253,18 +260,13 @@
     </Message.Group>
   {/each}
 
-  {#if comments.length < commentTotal}
-    <Button
-      variant="secondary"
-      class={["self-center"]}
-      disabled={loading}
-      onclick={() => {
-        void loadComments(eventId, commentPage + 1);
-      }}
-    >
-      加载更多评论
-    </Button>
-  {/if}
+  <InfiniteScrollTrigger
+    hasMore={comments.length < commentTotal && !commentsError}
+    {loading}
+    onLoadMore={() => {
+      void loadComments(eventId, commentPage + 1);
+    }}
+  />
 </div>
 
 <div

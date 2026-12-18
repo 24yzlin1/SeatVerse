@@ -11,6 +11,7 @@
   import * as Tabs from "$lib/components/ui/tabs";
 
   import Description from "@/pages/bookings/components/Description.svelte";
+  import InfiniteScrollTrigger from "@/common/components/InfiniteScrollTrigger.svelte";
   import NavigationLayout from "@/layout/NavigationLayout.svelte";
   import { ApiError, endpoints, request } from "@/common/api";
   import type { Booking, BookingStatus } from "@/common/api";
@@ -223,15 +224,13 @@
           {/if}
         </Item.Root>
       {/each}
-      {#if bookings.length < total && !error}
-        <Button
-          variant="secondary"
-          disabled={loading}
-          onclick={() => {
-            void loadBookings(page + 1);
-          }}>加载更多预约</Button
-        >
-      {/if}
+      <InfiniteScrollTrigger
+        hasMore={bookings.length < total && !error}
+        {loading}
+        onLoadMore={() => {
+          void loadBookings(page + 1);
+        }}
+      />
     {/if}
   </div>
 {/snippet}

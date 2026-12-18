@@ -3,6 +3,7 @@
   import { toast } from "svelte-sonner";
   import { authentication } from "@/common/stores/authentication.svelte";
   import ErrorState from "@/common/Error.svelte";
+  import { fireConfettiBurst } from "@/common/utils/confetti";
   import { Skeleton } from "$lib/components/ui/skeleton";
   import {
     ApiError,
@@ -103,6 +104,7 @@
       );
       if (recommendationIsCurrent(operation, currentEventId, token)) {
         recommendation = result;
+        fireConfettiBurst();
       }
     } catch (error) {
       if (
@@ -249,13 +251,30 @@
 </script>
 
 {#if view.pageState === "loading"}
-  <div class={["flex", "flex-col", "gap-4", "px-6", "py-4"]}>
-    <Skeleton class={["h-4", "w-32", "rounded-md"]} />
-    <Skeleton class={["h-[60vh]", "w-full", "rounded-2xl"]} />
-    <div class={["flex", "items-center", "justify-between", "gap-2"]}>
-      <Skeleton class={["size-9", "rounded-lg"]} />
-      <Skeleton class={["h-9", "w-40", "rounded-lg"]} />
+  <div class={["h-120", "px-6", "py-4"]}>
+    <Skeleton class={["size-full", "rounded-2xl"]} />
+  </div>
+  <div
+    class={[
+      "sticky",
+      "bottom-0",
+      "z-9",
+      "h-14",
+      "px-6",
+      "flex",
+      "items-center",
+      "justify-between",
+      "gap-4",
+      "bg-background/80",
+      "backdrop-blur-xs",
+    ]}
+  >
+    <div class={["flex", "items-center", "gap-2", "shrink-0"]}>
+      {#each Array(3) as _, index (index)}
+        <Skeleton class={["size-9", "rounded-4xl"]} />
+      {/each}
     </div>
+    <Skeleton class={["h-9", "w-40", "rounded-4xl"]} />
   </div>
 {:else if view.pageState === "error"}
   <ErrorState

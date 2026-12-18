@@ -9,6 +9,7 @@
   import * as Tabs from "$lib/components/ui/tabs";
 
   import Description from "@/pages/organizer/components/Description.svelte";
+  import InfiniteScrollTrigger from "@/common/components/InfiniteScrollTrigger.svelte";
   import NavigationLayout from "@/layout/NavigationLayout.svelte";
   import TicketView from "@/pages/tickets/components/TicketView.svelte";
   import { getBarcodeDetectorConstructor } from "@/common/utils/barcode";
@@ -34,6 +35,7 @@
   let historyPage = $state(0);
   let historyTotal = $state(0);
   let historyLoading = $state(false);
+  let historyLoadFailed = $state(false);
   // Report each failure episode once instead of rendering an inline error
   // block (DESIGN.md §1.2); reset on the next successful load.
   let historyErrorReported = false;
@@ -79,8 +81,10 @@
               [...historyItems, ...page.items].map((x) => [x.id, x]),
             ).values(),
           ];
+      historyLoadFailed = false;
       historyErrorReported = false;
     } catch (requestError: unknown) {
+      historyLoadFailed = true;
       if (!historyErrorReported) {
         historyErrorReported = true;
         toast.error(
@@ -382,17 +386,13 @@
           </Item.Content>
         </Item.Root>
       {/each}
-      {#if historyItems.length < historyTotal}
-        <Button
-          variant="secondary"
-          disabled={historyLoading}
-          onclick={() => {
-            void loadHistory(false);
-          }}
-        >
-          加载更多核验记录
-        </Button>
-      {/if}
+      <InfiniteScrollTrigger
+        hasMore={historyItems.length < historyTotal && !historyLoadFailed}
+        loading={historyLoading}
+        onLoadMore={() => {
+          void loadHistory(false);
+        }}
+      />
     </div>
   {/if}
 {/snippet}

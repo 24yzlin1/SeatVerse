@@ -22,6 +22,7 @@
 
   import Error from "@/common/Error.svelte";
   import VisualCard from "@/common/VisualCard.svelte";
+  import InfiniteScrollTrigger from "@/common/components/InfiniteScrollTrigger.svelte";
   import EventComments from "@/pages/events/components/EventComments.svelte";
   import SeatBooking from "@/pages/events/components/SeatBooking.svelte";
   import SeatViewDrawer from "@/pages/events/seatmap/SeatViewDrawer.svelte";
@@ -447,14 +448,14 @@
           </div>
         </Item.Root>
       {/each}
-      {#if authentication.isLoggedIn && eventBookings && eventBookings.length < bookingTotal}
-        <Button
-          variant="secondary"
-          disabled={bookingLoading}
-          onclick={() => {
+      {#if authentication.isLoggedIn && eventBookings}
+        <InfiniteScrollTrigger
+          hasMore={eventBookings.length < bookingTotal && !bookingError}
+          loading={bookingLoading}
+          onLoadMore={() => {
             void loadBookings(eventId, bookingPage + 1);
-          }}>加载更多预约</Button
-        >
+          }}
+        />
       {/if}
     </div>
   {/if}

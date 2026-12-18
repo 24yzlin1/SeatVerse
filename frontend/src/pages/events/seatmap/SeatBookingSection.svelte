@@ -103,6 +103,10 @@
 
   // Recommendation drawer screen: preference form first, result afterwards.
   let recommendationScreen = $state<"preferences" | "result">("preferences");
+  const showRecommendationResult = $derived(
+    recommendationScreen === "result" &&
+      (recommending || recommendation !== null),
+  );
 
   // Pure view state; switching modes never touches the shared selection.
   let immersive = $state(true);
@@ -121,15 +125,18 @@
     data.seats.find((seat) => seat.id === hoveredSeatId),
   );
 
-  // A completed recommendation swaps the form for the result screen.
+  // A completed recommendation swaps the form for the result screen; a failed
+  // request falls back to the preference form.
   $effect(() => {
     if (recommendation) {
       recommendationScreen = "result";
+    } else if (!recommending && recommendationScreen === "result") {
+      recommendationScreen = "preferences";
     }
   });
 </script>
 
-<div class={["h-120", "px-6"]}>
+<div class={["h-120", "px-6", "py-4"]}>
   {#if immersive}
     <SeatScene
       seats={data.seats}
@@ -286,7 +293,7 @@ removes it from the selection. -->
   >
     <Drawer.Title class={["px-4", "py-8", "shrink-0"]}>AI 推荐座位</Drawer.Title
     >
-    {#if recommendationScreen === "result" && recommendation}
+    {#if showRecommendationResult}
       <div
         class={[
           "grow",
@@ -297,19 +304,38 @@ removes it from the selection. -->
           "flex-col",
           "gap-4",
         ]}
+        aria-busy={recommending}
       >
-        <p class={["text-sm", "leading-7", "text-muted-foreground"]}>
-          {recommendation.reason}
-        </p>
-        <div class={["flex", "flex-col"]}>
-          {#each recommendation.seats as seat (seat.id)}
-            <Item.Root class={["p-0"]}>
-              <Item.Content>
-                <Item.Title>{seatLabel(seat.row, seat.number)}</Item.Title>
-              </Item.Content>
-            </Item.Root>
-          {/each}
-        </div>
+        {#if recommending}
+          <div class={["flex", "flex-col", "gap-4"]} aria-hidden="true">
+            <div class={["flex", "flex-col", "gap-2"]}>
+              <Skeleton class={["h-4", "w-full", "rounded-md"]} />
+              <Skeleton class={["h-4", "w-2/3", "rounded-md"]} />
+            </div>
+            <div class={["flex", "flex-col"]}>
+              {#each Array(recommendCount) as _, index (index)}
+                <Item.Root class={["p-0"]}>
+                  <Item.Content>
+                    <Skeleton class={["h-4", "w-24", "rounded-md"]} />
+                  </Item.Content>
+                </Item.Root>
+              {/each}
+            </div>
+          </div>
+        {:else if recommendation}
+          <p class={["text-sm", "leading-7", "text-muted-foreground"]}>
+            {recommendation.reason}
+          </p>
+          <div class={["flex", "flex-col"]}>
+            {#each recommendation.seats as seat (seat.id)}
+              <Item.Root class={["p-0"]}>
+                <Item.Content>
+                  <Item.Title>{seatLabel(seat.row, seat.number)}</Item.Title>
+                </Item.Content>
+              </Item.Root>
+            {/each}
+          </div>
+        {/if}
       </div>
       <Drawer.Footer class={["px-4", "py-8", "flex-row", "gap-2"]}>
         <Button
@@ -326,7 +352,7 @@ removes it from the selection. -->
         <Button
           class={["grow"]}
           aria-busy={applyingRecommendation}
-          disabled={applyingRecommendation}
+          disabled={recommending || applyingRecommendation}
           onclick={onApplyRecommendation}
         >
           {#if applyingRecommendation}
@@ -341,6 +367,7 @@ removes it from the selection. -->
         onsubmit={(event) => {
           event.preventDefault();
           if (!noteTooLong && !recommendationDisabled) {
+            recommendationScreen = "result";
             onRecommend({
               count: recommendCount,
               preferences: { ...preferences },
@@ -408,23 +435,6 @@ removes it from the selection. -->
               </p>
             {/if}
           </div>
-          {#if recommending}
-            <div class={["flex", "flex-col", "gap-4"]}>
-              <div class={["flex", "flex-col", "gap-2"]}>
-                <Skeleton class={["h-4", "w-full", "rounded-md"]} />
-                <Skeleton class={["h-4", "w-2/3", "rounded-md"]} />
-              </div>
-              <div class={["flex", "flex-col"]}>
-                {#each Array(3) as _, index (index)}
-                  <Item.Root class={["p-0"]}>
-                    <Item.Content>
-                      <Skeleton class={["h-4", "w-24", "rounded-md"]} />
-                    </Item.Content>
-                  </Item.Root>
-                {/each}
-              </div>
-            </div>
-          {/if}
         </div>
         <Drawer.Footer class={["px-4", "py-8"]}>
           <Button
@@ -432,12 +442,6 @@ removes it from the selection. -->
             class={["w-full"]}
             disabled={recommendationDisabled || noteTooLong}
           >
-            {#if recommending}
-              <RiLoader4Line
-                data-icon="inline-start"
-                class={["animate-spin"]}
-              />
-            {/if}
             开始推荐
           </Button>
         </Drawer.Footer>
