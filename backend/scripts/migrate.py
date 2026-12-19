@@ -32,6 +32,11 @@ _DEMO_VENUE_CAPACITY = 120
 _DEMO_VENUE_LAYOUT = '{"rows": 10, "columns": 12}'
 
 
+def demo_organizer_credentials() -> tuple[str, str]:
+    """Use the same test account for database initialization and report experiments."""
+    return _DEMO_ORGANIZER_EMAIL, _DEMO_ORGANIZER_PASSWORD
+
+
 def _delete_database_files(database_path: Path) -> None:
     for suffix in ("", "-wal", "-shm"):
         candidate = Path(f"{database_path}{suffix}")

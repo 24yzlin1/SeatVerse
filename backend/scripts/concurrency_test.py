@@ -131,7 +131,8 @@ def run(
     codes = [response.code for response in responses]
     if sorted(codes) != [200] + [409] * 9:
         raise RuntimeError(f"Expected one 200 and nine 409 responses, got {codes}")
-    if database_state(database, event_id, seat_id) != (1, 1, "sold"):
+    active, tickets, status = database_state(database, event_id, seat_id)
+    if (active, tickets, status) != (1, 1, "sold"):
         raise RuntimeError("Database must contain exactly one active occupancy and one ticket")
     if booking_counts(database, event_id, users) != (before_bookings + 1, before_tickets + 1):
         raise RuntimeError("Losing requests left extra bookings or tickets")
@@ -152,7 +153,16 @@ def run(
         cancelled = send(base_url, f"/bookings/{booking.id}/cancel", logins[winner].token, {})
         if cancelled.code != 200 or database_state(database, event_id, seat_id) != (0, 0, "available"):
             raise RuntimeError("Verification booking cleanup failed; check the isolated database")
-    return {"http200": 10, "success": 1, "conflicts": 9, "activeOccupancy": 1, "tickets": 1, "noOrphans": True, "winnerMatched": True, "cleanedUp": cleanup}
+    return {
+        "http200": len(responses),
+        "success": codes.count(200),
+        "conflicts": codes.count(409),
+        "activeOccupancy": active,
+        "tickets": tickets,
+        "noOrphans": True,
+        "winnerMatched": True,
+        "cleanedUp": cleanup,
+    }
 
 
 def main() -> int:
