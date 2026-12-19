@@ -55,6 +55,11 @@ uv run poe dev
 | `uv run poe test` | 运行 pytest；没有测试时退出码为 5 |
 | `uv run poe migrate` | 执行数据库迁移 |
 | `uv run poe seed` | 导入演示数据 |
+| `uv run --frozen python -m scripts.report_concurrency` | 连续 5 轮，每轮 10 个账号同时抢同一座位 |
+| `uv run --frozen python -m scripts.report_ticket_flow` | 核对报告表 5 的预约、取消和核验数据 |
+| `uv run --frozen python -m scripts.report_seat_layouts` | 核对报告图 5 和表 6 的 3 种布局及 18 次推荐 |
+
+三个实验均在 `backend/` 目录运行，各自启动临时服务和数据库，结束后自动清理。详见[项目报告实验复测记录](../docs/testing/SeatVerse_报告实验复测.md)。
 
 ## 种子数据
 

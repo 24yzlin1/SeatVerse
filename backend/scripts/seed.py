@@ -99,7 +99,7 @@ def _read_lines(path: Path) -> list[str]:
     return lines
 
 
-def _load_users() -> list[SeedUser]:
+def load_users() -> list[SeedUser]:
     return [SeedUser.model_validate_json(line) for line in _read_lines(_USERS_PATH)]
 
 
@@ -113,7 +113,7 @@ def _load_events() -> list[SeedEvent]:
 
 def _seed_users() -> tuple[int, int]:
     created = 0
-    for item in _load_users():
+    for item in load_users():
         existing = find_user_by_email(item.email)
         if existing is not None:
             if existing.role != "user":
